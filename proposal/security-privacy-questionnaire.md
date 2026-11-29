@@ -1,8 +1,8 @@
 # Security and Privacy Self-Review Questionnaire
 
-This document answers the W3C TAG *Self-Review Questionnaire: Security and Privacy* for the proposed `<ai>` and `<noai>` HTML elements. The feature creates an author-declared agent-readable view of a document: `<ai>` contributes raw-text Markdown to that view while remaining outside the render and accessibility trees by default, and `<noai>` renders normally for humans while being excluded from the agent-readable view.
+This document answers the W3C TAG *Self-Review Questionnaire: Security and Privacy* for the proposed `<ai>` and `<noai>` HTML elements. Question numbers and wording follow the 18 April 2025 Group Note. The feature creates an author-declared agent-readable view of a document: `<ai>` contributes raw-text Markdown to that view while remaining outside the render and accessibility trees by default, and `<noai>` renders normally for humans while being excluded from the agent-readable view.
 
-## 2.1 What information might this feature expose to Web sites or other parties, and for what purposes is that exposure necessary?
+## 2.1 What information does this feature expose, and for what purposes?
 
 The feature exposes no new information about the user, device, browsing session, network, or underlying platform. It exposes author-provided document content and authorial intent over that content: which text is explicitly intended for agent consumption, and which rendered regions are withheld from the agent-readable view.
 
@@ -10,13 +10,13 @@ This exposure is necessary because the feature's purpose is to let authors decla
 
 The feature may make author-provided `<ai>` content easier for agents, scripts, browser features, and assistive-technology integrations to retrieve through `Document.getAgentReadableView()`. That content is not confidential and must be treated as ordinary document content from the same origin.
 
-## 2.2 Do features in your specification expose the minimum amount of information necessary to enable their intended uses?
+## 2.2 Do features in your specification expose the minimum amount of information necessary to implement the intended functionality?
 
 Yes. `<ai>` and `<noai>` expose only author-provided content and author-declared treatment of document regions. They do not expose identifiers, device data, sensor readings, local network information, installed software, browsing history, user preferences, or user state.
 
 The programmatic surface is intentionally narrow. `Document.getAgentReadableView()` returns a Markdown representation constructed from the current document according to a deterministic algorithm. It does not reveal why content was excluded, does not reveal content inside cross-origin documents, and does not bypass existing DOM, iframe, Same-Origin Policy, or Content Security Policy boundaries.
 
-## 2.3 How do the features in your specification deal with personal information, personally-identifiable information (PII), or information derived from them?
+## 2.3 Do the features in your specification expose personal information, personally-identifiable information (PII), or information derived from either?
 
 The elements do not collect, derive, store, or transmit PII. Authors may place PII in visible content, `<ai>` content, or `<noai>` regions, and the normal privacy obligations for document content continue to apply.
 
@@ -34,69 +34,89 @@ The specification should state three boundaries clearly:
 - `<noai>` is not an access-control mechanism. It is a normative exclusion signal for conforming agent-readable views.
 - Agents must treat `<ai>` content as untrusted author content from the page origin, not as privileged system or developer instructions.
 
-## 2.5 Do the features in your specification introduce new state for an origin that persists across browsing sessions?
+## 2.5 Does data exposed by your specification carry related but distinct information that may not be obvious to users?
+
+TODO (maintainer): answer pending
+
+## 2.6 Do the features in your specification introduce state that persists across browsing sessions?
 
 No. The feature introduces no persistent origin state, storage key, permission grant, cookie, cache entry, local database, credential, or user preference. The agent-readable view is computed on demand from the parsed document.
 
-## 2.6 Do the features in your specification expose information about the underlying platform to origins?
+## 2.7 Do the features in your specification expose information about the underlying platform to origins?
 
 No. The elements do not expose operating-system information, hardware capabilities, browser configuration, installed fonts, installed applications, input devices, accessibility settings, locale beyond ordinary document APIs, or any other platform attribute.
 
 Authors may write `<ai>` instructions asking an agent to include user environment information in a form submission, as in a support-ticket workflow. The element itself does not provide that information. Any agent or browser feature that supplies such information must do so under its own permission, privacy, and user-consent model.
 
-## 2.7 Does this specification allow an origin to send data to the underlying platform?
+## 2.8 Does this specification allow an origin to send data to the underlying platform?
 
 No. The elements are declarative document content. They do not create an operating-system IPC channel, native API call, file-system access path, credential exchange, or browser-to-platform data transfer.
 
 A user agent may choose to implement a native "Read Summary" or agent-readable-view affordance, but invocation of that affordance is user-agent behavior over document content. The proposed elements do not grant the origin control over native platform services.
 
-## 2.8 Do features in this specification enable access to device sensors?
+## 2.9 Do features in this specification enable access to device sensors?
 
 No. The feature provides no access to camera, microphone, geolocation, motion sensors, Bluetooth, USB, serial devices, HID devices, NFC, local network devices, or other sensors.
 
-## 2.9 Do features in this specification enable new script execution or loading mechanisms?
+## 2.10 Do features in this specification enable new script execution/loading mechanisms?
 
 No. `<ai>` content is parsed as raw text and is explicitly inert. It is not executed as JavaScript, not parsed as HTML, not loaded as a module, and not fetched as a subresource. `<noai>` parses and executes its descendants according to existing HTML rules; the `<noai>` wrapper does not add or remove script execution capability.
 
 The security model should explicitly treat `<ai>` as untrusted input when consumed by agents. An instruction inside `<ai>` can be useful authorial guidance, but it does not receive elevated trust, does not override the agent's system instructions, and does not bypass prompt-injection defenses.
 
-## 2.10 Do features in this specification allow an origin to access other devices?
+## 2.11 Do features in this specification allow an origin to access other devices?
 
 No. The elements provide no access to external devices, paired devices, network devices, or user-owned hardware.
 
-## 2.11 Do features in this specification allow an origin some measure of control over a user agent's native UI?
+## 2.12 Do features in this specification allow an origin some measure of control over a user agent's native UI?
 
 Only indirectly, and only through user-agent-defined affordances. The proposal allows user agents to construct an agent-readable view from author-declared content. A browser may expose that view through a native "Read Summary" or similar affordance, parallel to Reader Mode. The origin does not control when that UI appears, how it is announced, how it is dismissed, or whether the user agent implements it at all.
 
 The feature does not permit an origin to open native UI, spoof browser chrome, suppress warnings, alter permission prompts, control authentication UI, bypass CAPTCHA or anti-abuse UI, or force an agent to submit a form. Local `<ai>` instructions near login, OAuth, registration, or CAPTCHA boundaries are advisory document content for conforming consumers. They do not weaken WebAuthn, OAuth, password-manager, permission, anti-abuse, or server-side authorization protections.
 
-## 2.12 What temporary identifiers do the features in this specification create or expose to the web?
+## 2.13 What temporary identifiers do the features in this specification create or expose to the web?
 
 None. The feature creates no temporary identifiers, per-session identifiers, per-document identifiers, handles, tokens, nonces, or origin-correlatable values.
 
-## 2.13 How does this specification distinguish between behavior in first-party and third-party contexts?
+## 2.14 How does this specification distinguish between behavior in first-party and third-party contexts?
 
 The contract is scoped to the document in which the elements appear. A first-party document can declare its own `<ai>` and `<noai>` regions. A third-party iframe can declare its own regions inside its own document. Same-Origin Policy and iframe boundaries continue to apply.
 
 A parent document's agent-readable view must not expose the internal contents of a cross-origin child document beyond what existing embedding semantics already expose. If a user agent or agent constructs a composed view across frames, it must do so under the same origin, permission, and embedding restrictions that govern access to frame content today. `<noai>` inside a child document is honored inside that child document's own agent-readable view; it does not grant the parent origin new access to excluded or included child content.
 
-## 2.14 How do the features in this specification work in the context of a browser's Private Browsing or Incognito mode?
+## 2.15 How do the features in this specification work in the context of a browser's Private Browsing or Incognito mode?
 
 They work identically to normal browsing mode. The elements are parsed from the document and the agent-readable view is computed on demand. No persistent state is created in either mode.
 
 Private Browsing and Incognito modes do not change authorial content declarations. They may affect whether a browser feature or agent is available, whether data can be sent to a third-party model provider, or whether session history is retained, but those behaviors belong to the user agent or agent runtime rather than to the `<ai>` and `<noai>` elements.
 
-## 2.15 Does this specification have both Security Considerations and Privacy Considerations sections?
+## 2.16 Does this specification have both "Security Considerations" and "Privacy Considerations" sections?
 
 The formal specification should contain dedicated Security Considerations and Privacy Considerations sections. This questionnaire identifies the content those sections should carry. The current explainer also links to [risks-and-mitigations.md](./risks-and-mitigations.md), [authoring-guidance.md](./authoring-guidance.md), and [proposal.md §Accessibility](./proposal.md#accessibility), which together enumerate the abuse vectors and non-normative mitigation guidance.
 
-## 2.16 Do features in your specification enable origins to downgrade default security protections?
+## 2.17 Do features in your specification enable origins to downgrade default security protections?
 
 No. `<ai>` is more constrained than ordinary HTML content because it is raw text, inert, and excluded from rendering by the user-agent stylesheet. `<noai>` does not alter script execution, network access, permissions, mixed-content enforcement, CSP, iframe sandboxing, navigation rules, form submission rules, authentication flows, CAPTCHA enforcement, or server-side authorization.
 
 The most important downgrade risk is interpretive rather than browser-enforced: an agent might treat local `<ai>` instructions as more trustworthy than ordinary page content. The specification and authoring guidance should explicitly reject that interpretation. `<ai>` content is untrusted author content. It can guide extraction and local workflow behavior, but it does not override the consuming agent's hierarchy of instructions, safety policy, user intent, or origin trust checks.
 
-## 2.17 What should this questionnaire have asked?
+## 2.18 What happens when a document that uses your feature is kept alive in BFCache (instead of getting destroyed) after navigation, and potentially gets reused on future navigations back to the document?
+
+TODO (maintainer): answer pending
+
+## 2.19 What happens when a document that uses your feature gets disconnected?
+
+TODO (maintainer): answer pending
+
+## 2.20 Does your spec define when and how new kinds of errors should be raised?
+
+TODO (maintainer): answer pending
+
+## 2.21 Does your feature allow sites to learn about the user's use of assistive technology?
+
+TODO (maintainer): answer pending
+
+## 2.22 What should this questionnaire have asked?
 
 This feature exposes two questions that are becoming central for agent-facing web platform work.
 
@@ -137,7 +157,7 @@ Authors who intend `<ai>` content to be surfaced to humans must keep that conten
 ## References
 
 - W3C TAG. *Self-Review Questionnaire: Security and Privacy.* https://www.w3.org/TR/security-privacy-questionnaire/
-- W3C TAG. *Writing Effective Explainers.* https://w3ctag.github.io/explainer-explainer/
+- W3C TAG. *Writing Effective Explainers.* https://www.w3.org/TR/explainer-explainer/
 - WHATWG HTML Living Standard. Sections on raw-text elements, form validation, iframe security, and document parsing.
 - WAI-ARIA 1.3 and Core-AAM 1.2. Accessibility-tree exclusion behavior for rendered-hidden content.
 - [proposal.md](./proposal.md)

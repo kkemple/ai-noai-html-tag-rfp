@@ -50,7 +50,7 @@ No. WEI was an attestation feature that gave servers a signal about the client e
 
 ## How does an agent actually construct the agent-readable view?
 
-The HTML specification defines a deterministic algorithm. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies fallback extraction over the remaining content, and normalizes whitespace. In a browser context, the algorithm is exposed as `Document.getAgentReadableView()`, which returns the Markdown view as a string. Implementations outside the browser run the same specified algorithm against a parsed document representation.
+The HTML specification defines a deterministic algorithm. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, and normalizes whitespace. In a browser context, the algorithm is exposed as `Document.getAgentReadableView()`, which returns the Markdown view as a string. Implementations outside the browser run the same specified algorithm against a parsed document representation.
 
 ## Does `<ai>` replace form validation or server-side schemas?
 

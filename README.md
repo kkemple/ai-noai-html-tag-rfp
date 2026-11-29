@@ -53,7 +53,7 @@ The proposal does not compete with any existing project. It fills the gap betwee
 
 ## Status
 
-Standards-incubation proposal package for WICG, W3C TAG, WHATWG HTML, browser-vendor standards-position review, and implementation prototyping. Submitted to the [Agentic AI Foundation](https://agenticfoundation.org/) for project consideration.
+Standards-incubation proposal package for WICG, W3C TAG, WHATWG HTML, browser-vendor standards-position review, and implementation prototyping. Submitted to the [Agentic AI Foundation](https://aaif.io/) for project consideration.
 
 ## Author
 
