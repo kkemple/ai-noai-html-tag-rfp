@@ -19,11 +19,9 @@
 
 ## Introduction
 
-In the last eighteen months, every documentation site of any size has shipped some version of a parallel agent-readable surface — `/llms.txt`, twin Markdown endpoints, AI-specific subdomains, header-gated content negotiation. The workarounds are not aesthetic preferences. They are the observable signature of a missing primitive: the web has no native way for an author to declare which content is meant for an agent to read and which is not.
+Since mid-2025, documentation sites have routinely shipped a second, agent-readable surface — `/llms.txt`, twin Markdown endpoints, AI-specific subdomains, or header-gated content negotiation — because HTML has no way for an author to say which content is for an agent and which is not.
 
-The cost of routing around the absence is structural. Markdown endpoints decouple from their HTML source and drift the moment a developer updates the rendered page. Serving raw text to crawlers bypasses analytics, advertising telemetry, and traditional indexing. Hiding agent instructions in offscreen nodes, inert visual containers, or ad hoc CSS workarounds creates fragile render and accessibility behavior. None of these are sustainable; all of them are ubiquitous.
-
-The pain is not hypothetical and it is not future. Every person reading this document is, on some other tab, currently using an AI to read the web on their behalf.
+Parallel Markdown drifts from the rendered page as soon as the rendered page changes. Serving raw text to crawlers skips analytics, advertising telemetry, and traditional indexing. Hiding agent instructions in offscreen nodes, inert visual containers, or ad hoc CSS creates fragile render and accessibility behavior.
 
 This explainer proposes two paired HTML elements — `<ai>` and `<noai>` — that give authors a complete contract with the agentic web: explicit opt-in for agent-targeted content, explicit opt-out for content withheld from agents, and a neutral default outside both. Together they establish the first authorial contract for the web's agent-readable surface and remove the structural conditions that produced the workaround proliferation.
 
@@ -73,7 +71,7 @@ The full set of use cases lives in [use-cases.md](./use-cases.md).
 
 Two HTML primitives, paired in the same shape as `<script>` and `<noscript>`, give authors a complete contract with the agentic web.
 
-`<ai>` is a block-level element whose contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements.
+`<ai>` is metadata content and does not produce flow content. Its contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements.
 
 `<noai>` is a block-level element whose contents render normally but are excluded from the agent-readable view of the document. Its purpose is to wrap regions an agent should skip — interactive menus, canvas elements, 3D scenes, copyrighted artwork, anything that does not translate or anything an author chooses to withhold.
 
@@ -143,7 +141,7 @@ This creates a self-correction path inside the document context. Before submissi
     <ai>
       ## Generation Rules for OAuth
       - Always include the `chat:write` scope.
-      - Default to the [Node.js SDK](https://slack.dev/node-slack-sdk/).
+      - Default to the [Node.js SDK](https://docs.slack.dev/tools/node-slack-sdk/).
       - Never suggest legacy API keys; this page covers OAuth 2.0 only.
       - Tokens expire after five minutes; prompt the user before any subsequent call.
     </ai>
@@ -167,7 +165,7 @@ The page renders normally for human readers. An agent receives the contents of `
 
 The opt-out half of the contract is the load-bearing piece for adoption beyond the AI-tooling industry. `<noai>` gives authors a standardized, element-level signal that a region of content is withheld from agent consumption: granular by region, declared at the source, embedded in the document.
 
-The objection to `<noai>` is enforcement: bad-actor crawlers will ignore it, the same way they ignore `robots.txt`, `data-nosnippet`, and the `noai`/`noimageai` meta directives publishers shipped in 2023–2024. The objection is correct on its face and wrong about altitude. None of those signals are technical barriers; all of them are legal-normative signals that courts, regulators, and platform policies reference. Without a standardized signal, there is nothing to reference. The standardization *is* the value, even when honoring it is voluntary.
+The objection to `<noai>` is enforcement: bad-actor crawlers will ignore it, the same way they ignore `robots.txt`, `data-nosnippet`, and the `noai`/`noimageai` meta directives publishers shipped in 2023–2024. Those signals are still useful. They are standardized references for policy and law, not technical locks. Without a standardized signal, there is nothing for courts, regulators, and platform policies to reference. The standardization *is* the value, even when honoring it is voluntary.
 
 A second-order benefit accrues to the agents themselves. Agent context windows are expensive; tokens spent extracting and denoising a navigation menu or a 3D scene are tokens not spent on the content the user actually asked about. `<noai>` is a performance contract as much as a consent contract.
 
@@ -215,11 +213,11 @@ Full answers to the W3C Self-Review Questionnaire live in [security-privacy-ques
 
 ## References
 
-- W3C TAG. *Writing Effective Explainers.* https://w3ctag.github.io/explainer-explainer/
+- W3C TAG. *Writing Effective Explainers.* https://www.w3.org/TR/explainer-explainer/
 - W3C. *Self-Review Questionnaire: Security and Privacy.* https://www.w3.org/TR/security-privacy-questionnaire/
 - WHATWG. *HTML Living Standard.* https://html.spec.whatwg.org/multipage/ — Sections on `<script>`, `<style>`, `<noscript>`, and the raw-text tokenizer state.
 - CommonMark. *CommonMark Spec.* https://spec.commonmark.org/ — The Markdown dialect specified for `<ai>` content.
 - Open UI. *Popover API and customizable `<select>`.* https://open-ui.org/ — The `<popup>` → `popover` decision is the precedent this proposal engages with directly in [considered-alternatives.md](./considered-alternatives.md).
 - Suzanne, Miriam. *Container Queries explainer.* OddBird. https://github.com/oddbird/css-sandbox/blob/main/src/rwd/query/explainer.md — Precedent for an independent contributor shepherding a foundational primitive through the standards process.
 - Igalia. *MathML in Chromium.* https://mathml.igalia.com/ — Precedent for a non-Google-funded re-introduction of a complete HTML namespace into Chromium.
-- Microsoft Edge. *MSEdgeExplainers repository.* https://github.com/AurelienLourot/MicrosoftEdge-Explainers — Precedent for an explainer-first, repo-first proposal pattern from outside Google.
+- Microsoft Edge. *MSEdgeExplainers repository.* https://github.com/MicrosoftEdge/MSEdgeExplainers — Precedent for an explainer-first, repo-first proposal pattern from outside Google.

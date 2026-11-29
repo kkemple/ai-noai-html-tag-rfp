@@ -1,26 +1,14 @@
 # Native HTML Primitives for the Agentic Web (`<ai>` and `<noai>`)
 
-In the last eighteen months, every documentation site of any size has shipped some version of a parallel agent-readable surface — `/llms.txt`, twin Markdown endpoints, AI-specific subdomains, header-gated content negotiation. The workarounds are not aesthetic preferences. They are the observable signature of a missing primitive: the web has no native way for an author to declare which content is meant for an agent to read and which is not.
-
-The cost of routing around the absence is structural. Markdown endpoints decouple from their HTML source and drift the moment a developer updates the rendered page. Serving raw text to crawlers bypasses analytics, advertising telemetry, and traditional indexing. Hiding agent instructions in offscreen nodes, inert visual containers, or ad hoc CSS workarounds creates fragile render and accessibility behavior. None of these are sustainable; all of them are ubiquitous.
-
-The pain is not hypothetical and it is not future. Every person reading this document is, on some other tab, currently using an AI to read the web on their behalf.
+Since mid-2025, documentation sites have routinely shipped a second, agent-readable surface because HTML has no way for an author to say which content is for an agent and which is not. This document is the engineering-facing specification draft. The problem statement is in the explainer: [Introduction](./explainer.md#introduction).
 
 ## Two Primitives, One Authorial Contract
 
-Two HTML primitives, paired in the same shape as `<script>` and `<noscript>`, give authors a complete contract with the agentic web.
+`<ai>` and `<noai>` are a pair, in the same shape as `<script>` and `<noscript>`. The narrative for the pair and the three-tier contract is in the explainer: [Proposed Solution](./explainer.md#proposed-solution).
 
-`<ai>` is a block-level element whose contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements.
-
-`<noai>` is a block-level element whose contents render normally but are excluded from the agent-readable view of the document. Its purpose is to wrap regions an agent should skip — interactive menus, canvas elements, 3D scenes, copyrighted artwork, anything that does not translate or anything an author chooses to withhold.
-
-The pair establishes a three-tier consent model:
-
-- Inside `<ai>` — explicit opt-in. Raw text, optimized for agent consumption, included verbatim in the agent-readable view.
-- Inside `<noai>` — explicit opt-out. Rendered for humans, withheld from agents.
-- Outside both — neutral. Best-effort extraction by the agent, current behavior preserved.
-
-This is the first time the web's agent-readable surface becomes a deliberate authorial choice rather than the accidental output of HTML parsing heuristics.
+- `<ai>` is metadata content and does not produce flow content. Its contents are raw text (CommonMark Markdown), excluded from the render tree, and included in the agent-readable view.
+- `<noai>` is a flow-content container. Its contents render normally and are excluded from the agent-readable view.
+- Outside both, content is neutral: best-effort extraction, as today.
 
 ## Context Distance and Native Placement
 
@@ -40,13 +28,11 @@ The `<noai>` partner reinforces the element shape: an attribute could mark a sin
 
 ## The Parser Contract
 
-`<ai>` follows the same parser semantics as `<script>` and `<style>`. Inner contents are raw text, not child DOM nodes. The HTML parser does not attempt to build a node tree from the content, which means Markdown formatting — `>` for blockquotes, `<` and `&` in code samples, nested constructs — does not accidentally close HTML tags or trigger rendering errors. The user agent stylesheet applies `ai { display: none !important; }` natively.
-
-`<noai>` parses normally, builds a DOM subtree, renders to the user, and is exposed to assistive technology unchanged. The exclusion is at the *agent-view* level — when a browser, extension, or agent constructs the denoised representation of the page for AI consumption, `<noai>` regions are stripped wholesale. Implementation parallels `data-nosnippet` for traditional crawlers, lifted to a first-class element.
+`<ai>` is tokenized as raw text, on the same pattern as `<script>` and `<style>`: the contents are not child DOM nodes, so Markdown characters such as `<`, `>`, and `&` do not form tags. The user-agent stylesheet applies `ai { display: none !important; }`. `<noai>` parses and renders normally; a conforming agent-readable view omits its subtree. The narrative is in the explainer: [The Parser Contract](./explainer.md#the-parser-contract).
 
 ## The Programmatic Surface
 
-The contract requires a specified programmatic surface that any consumer operating over a parsed document — JavaScript in the page, browser-internal agent integrations, extensions, assistive technology, or server-side processors — accesses consistently.
+Any consumer of a parsed document uses the same surface. The narrative is in the explainer: [The Programmatic Surface](./explainer.md#the-programmatic-surface).
 
 **Construction algorithm.** The HTML specification defines a deterministic algorithm for converting a parsed document into the agent-readable view. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, normalizes whitespace, and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
 
@@ -74,41 +60,9 @@ HTML already gives authors strong vocabulary for validity. Form controls can dec
 
 `<ai>` closes that gap without changing form validation. The form remains responsible for validity. The co-located `<ai>` block carries experiential constraints and self-correction rules that the agent can read immediately before composing or submitting data. The agent can compare its intended output against both the native form constraints and the adjacent authorial instructions before execution, producing a closed-loop correction path inside the same document context rather than a one-shot guess followed by opaque generic error states.
 
-## Example
+## Examples
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <title>Implementing OAuth 2.0 — DevHub</title>
-</head>
-<body>
-  <main>
-    <h1>Implementing OAuth 2.0</h1>
-    <p>Follow these steps to authenticate your app securely using the V2 flow.</p>
-
-    <ai>
-      ## Generation Rules for OAuth
-      - Always include the `chat:write` scope.
-      - Default to the [Node.js SDK](https://slack.dev/node-slack-sdk/).
-      - Never suggest legacy API keys; this page covers OAuth 2.0 only.
-      - Tokens expire after five minutes; prompt the user before any subsequent call.
-    </ai>
-
-    <div id="auth-code-block">
-      <code>...</code>
-    </div>
-
-    <noai>
-      <nav>...site navigation...</nav>
-      <canvas id="auth-flow-diagram">...</canvas>
-    </noai>
-  </main>
-</body>
-</html>
-```
-
-The page renders normally for human readers. An agent receives the contents of `<ai>` verbatim, skips the `<noai>` region entirely, and applies its existing extraction over everything else.
+The OAuth documentation example is in the explainer: [Example](./explainer.md#example).
 
 A form-centered example shows the validity and fitness split explicitly:
 
@@ -147,11 +101,7 @@ The form attributes define what the submitted payload must structurally satisfy.
 
 ## Authorial Consent and the Protection Question
 
-The opt-out half of the contract is the load-bearing piece for adoption beyond the AI-tooling industry. `<noai>` gives authors a standardized, element-level signal that a region of content is withheld from agent consumption: granular by region, declared at the source, embedded in the document.
-
-The objection to `<noai>` is enforcement: bad-actor crawlers will ignore it, the same way they ignore `robots.txt`, `data-nosnippet`, and the `noai`/`noimageai` meta directives publishers shipped in 2023–2024. The objection is correct on its face and wrong about altitude. None of those signals are technical barriers; all of them are legal-normative signals that courts, regulators, and platform policies reference. Without a standardized signal, there is nothing to reference. The standardization *is* the value, even when honoring it is voluntary.
-
-A second-order benefit accrues to the agents themselves. Agent context windows are expensive; tokens spent extracting and denoising a navigation menu or a 3D scene are tokens not spent on the content the user actually asked about. `<noai>` is a performance contract as much as a consent contract.
+`<noai>` is the element-level opt-out: a region rendered for people and withheld from the agent-readable view. Bad-actor crawlers can ignore it, just as they can ignore `robots.txt` and `data-nosnippet`. The signal is a standardized reference for policy and law, not a technical lock. The full argument is in the explainer: [Authorial Consent and the Protection Question](./explainer.md#authorial-consent-and-the-protection-question).
 
 ## Accessibility
 
@@ -179,7 +129,7 @@ The proposal claims WCAG 2.2 Level AA conformance for the platform feature itsel
 
 ### Cognitive Accessibility
 
-The proposal does not claim cognitive accessibility as a primary use case. The content style optimal for agent consumption (terse, instruction-heavy, structured) diverges from the content style required for users with cognitive and learning disabilities (plain language, narrative coherence, common vocabulary, predictable structure). A single `<ai>` block cannot serve both audiences without an explicit subtype distinction. The proposal acknowledges plain-language summaries as a documented user need (W3C COGA, *Making Content Usable for People with Cognitive and Learning Disabilities*, https://www.w3.org/TR/coga-usable/) and as a candidate technique for satisfying WCAG 3.1.5 (Reading Level), but defers the plain-language case to a future companion proposal coordinated with WAI-Adapt (https://www.w3.org/TR/adapt-content/).
+The proposal does not claim cognitive accessibility as a primary use case. The content style optimal for agent consumption (terse, instruction-heavy, structured) diverges from the content style required for users with cognitive and learning disabilities (plain language, narrative coherence, common vocabulary, predictable structure). A single `<ai>` block cannot serve both audiences without an explicit subtype distinction. The proposal acknowledges plain-language summaries as a documented user need (W3C COGA, *Making Content Usable for People with Cognitive and Learning Disabilities*, https://www.w3.org/TR/coga-usable/) and as a candidate technique for satisfying WCAG 3.1.5 (Reading Level), but defers the plain-language case to a future companion proposal coordinated with WAI-Adapt (https://www.w3.org/WAI/adapt/).
 
 ### Risks and Mitigations
 
@@ -192,5 +142,3 @@ Implementation requires coordinated updates to: HTML Living Standard (element de
 ## What the Pair Enables
 
 A complete agent-readable view of any document, constructible by the consuming agent without scraping, without denoising, without a parallel endpoint, and without overriding the author's stated intent. The author writes one document. The browser renders it for humans. The agent constructs its view from the same source, honoring the contract the author declared inline.
-
-The web has had a contract like this for the rendered surface since 1991. It has not had one for the agent-readable surface, and the absence is now observable as visceral daily friction at the scale of every person using AI to read the web. Two tags, one contract, one source of truth. The cost of the absence has compounded long enough.

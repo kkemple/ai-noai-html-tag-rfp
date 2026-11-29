@@ -8,7 +8,7 @@ This project is a standards proposal, not a software implementation. The securit
 
 If you identify a security issue in the proposal's design — a vector for prompt injection, content cloaking, PII exposure, accessibility abuse, or any attack that the specification should mitigate but does not — please report it:
 
-- **Public issues** are preferred for design-level concerns that benefit from community discussion. Open a [GitHub issue](https://github.com/kkemple/ai-noai-html-tag-rfp/issues) with the `security` label.
+- **Public design concerns** that benefit from community discussion should use the [Feedback or objection](https://github.com/kkemple/ai-noai-html-tag-rfp/issues/new?template=feedback-or-objection.yml) template. Blank issues are disabled, and no template applies the `security` label. Maintainers will add `security`.
 - **Private reports** for concerns that require coordinated disclosure before public discussion can be sent to the maintainers via [GitHub private vulnerability reporting](https://github.com/kkemple/ai-noai-html-tag-rfp/security/advisories/new).
 
 ## Known Risk Areas

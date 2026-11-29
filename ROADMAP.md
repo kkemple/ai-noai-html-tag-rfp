@@ -6,7 +6,7 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 
 **Goal:** Establish the proposal in the public standards conversation and build the contributor base needed for incubation.
 
-- [ ] Publish the explainer package in a public GitHub repository.
+- [x] Publish the explainer package in a public GitHub repository.
 - [ ] File a WICG proposal under the HTML category.
 - [ ] File W3C TAG design review request.
 - [ ] File Mozilla standards-position request.
@@ -15,7 +15,7 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 - [ ] Engage AAIF working groups on integration with MCP, AGENTS.md, and agentic infrastructure.
 - [ ] Collect structured feedback from documentation sites, publishers, CMS vendors, and agent vendors.
 - [ ] Recruit accessibility reviewers, especially AT users and AT vendor engineers.
-- [ ] Establish a public feedback channel (GitHub Discussions or community forum).
+- [x] Establish a public feedback channel (GitHub Discussions or community forum).
 
 **Exit criteria:** WICG issue open with substantive engagement. TAG review filed. At least two standards-position requests filed. Contributor base extends beyond one maintainer.
 
