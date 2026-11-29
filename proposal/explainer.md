@@ -2,7 +2,7 @@
 
 ## Authors
 
-- Kurtis Kemple (independent contributor; Sr. Director of Developer Relations, Slack Platform)
+- Kurtis Kemple (independent contributor; Head of DevEx @sentry)
 
 ## Table of Contents
 

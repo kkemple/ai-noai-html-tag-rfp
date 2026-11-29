@@ -57,7 +57,7 @@ Standards-incubation proposal package for WICG, W3C TAG, WHATWG HTML, browser-ve
 
 ## Author
 
-Kurtis Kemple. Independent contributor. Sr. Director of Developer Relations, Slack Platform.
+Kurtis Kemple. Independent contributor. Head of DevEx @sentry.
 
 ## License
 
