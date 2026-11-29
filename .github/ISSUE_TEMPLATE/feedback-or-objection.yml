@@ -1,0 +1,46 @@
+name: Feedback or objection
+description: Raise a technical objection, concern, or structured piece of feedback on the proposal.
+title: "[Feedback] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please read the [explainer](https://github.com/kkemple/ai-noai-html-tag-rfp/blob/main/proposal/explainer.md) first. For open-ended questions, use [Discussions](https://github.com/kkemple/ai-noai-html-tag-rfp/discussions) instead.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is the objection or feedback, in one or two sentences?
+    validations:
+      required: true
+  - type: dropdown
+    id: documents
+    attributes:
+      label: Which documents does this relate to?
+      multiple: true
+      options:
+        - explainer.md
+        - proposal.md
+        - considered-alternatives.md
+        - use-cases.md
+        - faq.md
+        - risks-and-mitigations.md
+        - authoring-guidance.md
+        - html-aam-entries.md
+        - security-privacy-questionnaire.md
+        - Other / general
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Explain the concern. Quote or link the relevant passage if you can. If this is an objection, say what you think the proposal should do instead, and why existing alternatives do or do not already close the gap.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Implementation experience, standards precedent, or related work that would help reviewers.

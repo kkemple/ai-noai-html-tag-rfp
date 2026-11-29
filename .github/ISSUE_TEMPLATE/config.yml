@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Open questions
+    url: https://github.com/kkemple/ai-noai-html-tag-rfp/discussions
+    about: Use Discussions for open-ended questions that are not a concrete objection, use case, or specification issue.

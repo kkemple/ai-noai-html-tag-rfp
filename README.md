@@ -1,0 +1,68 @@
+# `<ai>` and `<noai>` — Native HTML Primitives for the Agentic Web
+
+A proposal for two paired HTML elements that give authors a complete contract with the agentic web: `<ai>` for explicit opt-in (agent-targeted content, parsed as raw text containing CommonMark Markdown, excluded from the render tree) and `<noai>` for explicit opt-out (rendered for humans, withheld from agents). Together they establish a three-tier consent model — opt-in, opt-out, neutral — and remove the need for parallel agent-readable surfaces (`/llms.txt`, twin Markdown endpoints, CSS hiding workarounds) that have proliferated in the absence of a native primitive.
+
+## How to engage
+
+1. Read the [explainer](./proposal/explainer.md) — it is the canonical proposal document.
+2. Open an [issue](https://github.com/kkemple/ai-noai-html-tag-rfp/issues/new/choose) for objections, use cases, or specification issues.
+3. Use [Discussions](https://github.com/kkemple/ai-noai-html-tag-rfp/discussions) for open questions.
+
+## The Problem
+
+Every documentation site, publisher, and enterprise application is now routing around the same missing primitive: the web has no native way for an author to declare which content is meant for an agent to read and which is not. The workarounds — `/llms.txt`, twin Markdown endpoints, AI-specific subdomains, CSS hiding, `data-*` attribute conventions — all fail by drift, by context distance, by accessibility corruption, or by absence of element-level consent.
+
+`<ai>` and `<noai>` move the agent-readable contract into the canonical HTML source, next to the content or interaction it governs. One document, one source of truth, two consumers served.
+
+## Documents
+
+### Proposal
+
+- [explainer.md](./proposal/explainer.md) — TAG-shaped explainer. Canonical proposal document.
+- [proposal.md](./proposal/proposal.md) — Engineering-facing specification draft.
+
+### Design Rationale
+
+- [considered-alternatives.md](./proposal/considered-alternatives.md) — Element-vs-attribute, `<meta>` directives, `data-*`, `<script type="...">`, parallel endpoints, and root-level protocols. Why none of the alternatives close the gap.
+- [use-cases.md](./proposal/use-cases.md) — Concrete scenarios across docs sites, publishers, galleries, enterprise apps, authentication boundaries, constrained forms, and accessibility integrations.
+- [faq.md](./proposal/faq.md) — Anticipated objections and answers.
+
+### Safety and Accessibility
+
+- [risks-and-mitigations.md](./proposal/risks-and-mitigations.md) — Abuse vectors with severity ratings and mitigations: cloaking, withholding of AT-essential content, prompt-injection targeting AT users, ARIA-interaction edge cases, UA-stylesheet failure modes, fingerprint-differential content, PII / regulatory exposure.
+- [authoring-guidance.md](./proposal/authoring-guidance.md) — Non-normative authoring patterns and anti-patterns.
+- [html-aam-entries.md](./proposal/html-aam-entries.md) — Proposed HTML Accessibility API Mappings entries for `<ai>` and `<noai>`, plus cross-specification coordination requirements.
+- [security-privacy-questionnaire.md](./proposal/security-privacy-questionnaire.md) — Answers to the W3C Self-Review Questionnaire.
+
+### Project
+
+- [ROADMAP.md](./ROADMAP.md) — 12-month roadmap: standards foundation, specification and prototyping, implementation and evidence, adoption and iteration.
+- [GOVERNANCE.md](./GOVERNANCE.md) — Open governance model, roles, decision-making, and neutrality commitments.
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — How to contribute.
+- [SECURITY.md](./SECURITY.md) — Security policy and reporting.
+
+## Relationship to Agentic Infrastructure
+
+This proposal is complementary to existing agentic-ecosystem projects:
+
+- **AGENTS.md** provides site-level agent orientation. `<ai>` and `<noai>` provide element-level agent contracts within individual pages. The two operate at different granularities and reinforce each other.
+- **MCP** defines tool interfaces for agent capabilities. `<ai>` defines the content contract between the web document and the agent. MCP tools that read web pages benefit directly from a standardized agent-readable view.
+- **Agent frameworks** consume web content through scraping and heuristic extraction. A native agent-readable surface reduces extraction error, context waste, and drift for every agent that reads the web.
+
+The proposal does not compete with any existing project. It fills the gap between site-level protocols and page-level content that no current standard addresses.
+
+## Status
+
+Standards-incubation proposal package for WICG, W3C TAG, WHATWG HTML, browser-vendor standards-position review, and implementation prototyping. Submitted to the [Agentic AI Foundation](https://agenticfoundation.org/) for project consideration.
+
+## Author
+
+Kurtis Kemple. Independent contributor. Sr. Director of Developer Relations, Slack Platform.
+
+## License
+
+[CC BY 4.0](./LICENSE)
+
+## Feedback
+
+Use repository issues for technical feedback, standards-position discussion, implementation questions, and authoring examples. See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.

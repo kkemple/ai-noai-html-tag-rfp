@@ -1,0 +1,47 @@
+name: Specification issue
+description: Report an inconsistency, ambiguity, or gap in the specification draft or related proposal documents.
+title: "[Spec] "
+labels: ["spec"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for problems in the engineering-facing draft or for inconsistencies across documents. For design objections, use the Feedback or objection template. For open questions, use [Discussions](https://github.com/kkemple/ai-noai-html-tag-rfp/discussions).
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is wrong, inconsistent, or missing, in one or two sentences?
+    validations:
+      required: true
+  - type: dropdown
+    id: documents
+    attributes:
+      label: Which documents are affected?
+      multiple: true
+      options:
+        - proposal.md
+        - explainer.md
+        - html-aam-entries.md
+        - security-privacy-questionnaire.md
+        - risks-and-mitigations.md
+        - authoring-guidance.md
+        - considered-alternatives.md
+        - faq.md
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: Quote the passage, or link to a heading or line, where the issue appears.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What's wrong
+      description: Describe the inconsistency, ambiguity, or gap, and (if you have one) a suggested clarification.
+    validations:
+      required: true

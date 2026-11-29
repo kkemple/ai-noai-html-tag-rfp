@@ -1,0 +1,47 @@
+name: Use case
+description: Share a real or anticipated authoring, publishing, or agent-consumption scenario the proposal should account for.
+title: "[Use case] "
+labels: ["use-case"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use-case reports from documentation sites, publishers, CMS vendors, agent vendors, accessibility experts, and enterprise teams are especially helpful. Please read the existing [use cases](https://github.com/kkemple/ai-noai-html-tag-rfp/blob/main/proposal/use-cases.md) first.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is the scenario, in one or two sentences?
+    validations:
+      required: true
+  - type: dropdown
+    id: constituency
+    attributes:
+      label: Whose perspective is this?
+      options:
+        - Documentation site or docs tooling
+        - Publisher or media
+        - CMS or framework maintainer
+        - Agent vendor or agent framework
+        - Accessibility / assistive technology
+        - Enterprise application
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: The scenario
+      description: Describe the page or workflow, who the human and agent consumers are, and how `<ai>` and/or `<noai>` would be used — or why the current proposal does not cover this case.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens today
+      description: How do you solve this now, if at all? (`/llms.txt`, twin Markdown endpoints, CSS hiding, heuristics, nothing, etc.)
+  - type: textarea
+    id: links
+    attributes:
+      label: Links or examples
+      description: Public pages, authoring patterns, or related issues.
