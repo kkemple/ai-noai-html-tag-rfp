@@ -1,0 +1,81 @@
+# Frequently Asked Questions
+
+## Why an element instead of an attribute?
+
+`popover` is an attribute because it modifies the presentation and behavior of an existing element for the same human consumer. Agent-readable content serves a different consumer with a different parse mode and a separate construction algorithm. The `<script>` and `<style>` precedent is direct: when a consumer needs raw-text content outside ordinary rendering, HTML uses an element. The full argument lives in [considered-alternatives.md](./considered-alternatives.md).
+
+## Why `<ai>` instead of `<llm>`, `<agent>`, or `<context>`?
+
+AI is the umbrella category; LLMs and agents are specific components within it. An LLM is a current model architecture; an agent is a current runtime harness around a model. Both will evolve. Neither is what reads the page in the general case — what reads the page is "AI" in the broadest sense, and the vernacular has already settled there. `<llm>` ties the element to one model architecture and dates itself the moment a successor lands. `<agent>` names a runtime pattern rather than the consumer category, and would mis-name model-direct or post-agent consumption. `<context>` is too generic and collides with established meanings in framework ecosystems. `<ai>` names the consumer at the correct altitude of abstraction and matches the cadence of foundational HTML tags.
+
+## Why isn't `<noai>` redundant with `robots.txt` or `<meta name="robots" content="noai">`?
+
+Robots directives are page-level; `<noai>` is element-level. A single document routinely contains both content the author is willing to share and content the author is not willing to share. Page-level signals cannot draw the line at the actual content boundary.
+
+## Bad-actor crawlers will ignore `<noai>`. What's the point?
+
+The same critique applies to `robots.txt`, `data-nosnippet`, and the `noai`/`noimageai` meta tags publishers shipped in 2023 and 2024. None of those are technical barriers; all of them are legal-normative signals that courts, regulators, and platform policies can reference. The standardization is the value, even when honoring it is voluntary.
+
+## Won't every publisher just wrap their entire body in `<noai>`?
+
+Some will. That is a fair authorial choice and reflects a real preference about how content should circulate in the agentic web. The proposal does not force trade. It standardizes how the trade is declared.
+
+## How does this interact with `robots.txt` and crawler directives?
+
+The mechanisms are complementary. Page-level robots directives govern fetch and indexing. `<ai>` and `<noai>` govern element-level treatment within fetched documents. A site can use both.
+
+## How does this interact with C2PA / content credentials?
+
+The mechanisms are complementary. C2PA addresses provenance; `<noai>` addresses agent-consumption consent. Future integration work is plausible but not required for the initial specification.
+
+## What about Schema.org / JSON-LD?
+
+Schema.org describes what content *is*: a Product, an Article, a Person, or an Event. `<ai>` describes how an agent should treat the local content. They coexist at different layers.
+
+## Why not just standardize `/llms.txt`?
+
+A separate file drifts from the source of truth, fragments analytics and indexing, and provides no opt-out mechanism. It also has the wrong placement for long-running workflows. The agent may read `/llms.txt` at the beginning of a session, then reach the relevant form, OAuth screen, or content boundary much later after the instruction has moved far away in context. The whole point of the proposal is to bring the agent-readable surface back into the canonical document at the element it governs.
+
+## Why not use `auth.md`, `AGENTS.md`, or another root-level protocol for agent workflows?
+
+Root-level protocols are useful for broad orientation, but they do not solve element-level execution. Authentication, registration, CAPTCHA handoff, and constrained form submission happen at specific boundaries inside a page or workflow. Instructions about those boundaries lose reliability when they are stored in a site-level file and consumed long before the boundary appears. `<ai>` is local: the instruction sits beside the login form, OAuth flow, or submission target, so the agent receives the rule when it is making the decision.
+
+## Is this just an AI-industry feature?
+
+No. The opt-out half is the load-bearing piece for non-AI-industry adoption. `<noai>` is what publishers, artists, and rights-holders need from the web platform, and it does not exist in any standardized form today.
+
+## Does this conflict with Web Environment Integrity (WEI) or other rejected proposals?
+
+No. WEI was an attestation feature that gave servers a signal about the client environment. This proposal is the opposite shape: authors declaring intent about their content, with no client-side attestation, no server-side enforcement, and no integrity claims.
+
+## How does an agent actually construct the agent-readable view?
+
+The HTML specification defines a deterministic algorithm. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies fallback extraction over the remaining content, and normalizes whitespace. In a browser context, the algorithm is exposed as `Document.getAgentReadableView()`, which returns the Markdown view as a string. Implementations outside the browser run the same specified algorithm against a parsed document representation.
+
+## Does `<ai>` replace form validation or server-side schemas?
+
+No. Native validation remains responsible for structural validity: required fields, types, patterns, lengths, and server-side acceptance. `<ai>` can carry fitness guidance: tone, density, summary shape, context that should be included, and clarification rules. A well-authored form uses both. The form tells the agent what shape the payload must have; the adjacent `<ai>` block tells the agent what a good payload should be for this interaction.
+
+## What is agentic self-correction in this proposal?
+
+Agentic self-correction is the agent's ability to compare its intended action against local constraints before execution. If the form requires at least fifty characters and the `<ai>` block requires exactly three objective bullets, the agent can check both before submitting. If the user's request is too vague to satisfy the local instructions, the agent can ask for clarification instead of guessing, submitting an unfit payload, and recovering from an opaque error.
+
+## What about nested `<ai>` inside `<noai>` (or vice versa)?
+
+`<ai>` inside `<noai>`: outer wins. The construction algorithm excludes the entire `<noai>` subtree, including any `<ai>` blocks within it. `<noai>` literally appearing inside an `<ai>` block has no parse significance because `<ai>` content is raw text; the inner string is treated as part of the Markdown payload.
+
+## Is the content of `<ai>` trusted by the agent?
+
+It has the same trust level as any other content from the document's origin. The element does not elevate trust and does not bypass the agent's own prompt-injection defenses. Agents must treat `<ai>` content as untrusted input from the page.
+
+## Does `<ai>` work with Shadow DOM?
+
+Yes, scoped to the shadow tree it appears in. The contract does not cross shadow boundaries automatically.
+
+## Will this break existing pages?
+
+No. The elements are new; the parser changes are additive. Pages that do not use the elements behave identically to today. Pages that do use them gain the contract; nothing existing is removed.
+
+## How does this affect SEO?
+
+Search engines that respect the contract get a cleaner, authoritative surface to index, typically improving extraction quality. Pages remain fully indexable. Divergence between `<ai>` content and surrounding rendered content is a measurable quality signal that crawlers can use for ranking, which discourages SEO spam.
