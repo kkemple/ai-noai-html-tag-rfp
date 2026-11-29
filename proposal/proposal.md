@@ -36,11 +36,11 @@ The `<noai>` partner reinforces the element shape: an attribute could mark a sin
 
 Any consumer of a parsed document uses the same surface. The narrative is in the explainer: [The Programmatic Surface](./explainer.md#the-programmatic-surface).
 
-**Construction algorithm.** The HTML specification defines a deterministic algorithm for converting a parsed document into the agent-readable view. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, normalizes whitespace, and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
+**Construction algorithm.** The HTML specification defines a deterministic algorithm for the agent-readable view of a DOM subtree. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, normalizes whitespace, and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
 
-**`Document.getAgentReadableView()`.** Method on `Document` that runs the construction algorithm against the current document state and returns the result as a Markdown string. Available in any context that holds a parsed `Document`.
+**`getAgentReadableView`.** A method on `Element` and `Document`. It runs the construction algorithm on a DOM subtree and returns the agent-readable view as a Markdown string. Scoping works like `querySelectorAll` and `innerHTML`: the subtree defaults to the document root, and the result includes every `<ai>` element in that subtree. `<noai>` exclusion and extraction of the remaining content are part of the same method. Normative IDL is not written yet. See [Open questions](./explainer.md#open-questions). Available in any context that holds a parsed document.
 
-**`HTMLAIElement` and `HTMLNoAIElement`.** Dedicated DOM interfaces, parallel to `HTMLScriptElement` and `HTMLStyleElement`. `HTMLAIElement` exposes the raw-text content of the element. The property name is unspecified, as is where each `<ai>` block is placed relative to extracted content. Both are open questions in the explainer: [Open questions](./explainer.md#open-questions). `HTMLNoAIElement` carries no element-specific properties beyond those inherited from `HTMLElement`; exclusion semantics are handled by the construction algorithm.
+**Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`. Where each `<ai>` block is placed relative to extracted content is unspecified. That placement is an open question in the explainer: [Open questions](./explainer.md#open-questions).
 
 **CSS pseudo-classes.** `:agent-readable` matches elements that are not within a `<noai>` ancestor subtree. `:agent-excluded` matches elements within a `<noai>` subtree.
 
@@ -70,8 +70,8 @@ A form-centered example shows the validity and fitness split explicitly:
 
 ```html
 <section id="support-ticket-intake">
+  <nav>...customer portal navigation...</nav>
   <noai>
-    <nav>...customer portal navigation...</nav>
     <div class="marketing-banner">Need help faster? Check our FAQ!</div>
   </noai>
 
@@ -117,7 +117,7 @@ An author may associate an `<ai>` block with a visible element via `aria-details
 
 ### User-Agent "Read Summary" Affordance
 
-The primary surfacing path is a user-agent affordance — a browser-level "Read Summary" entry point that produces a temporary document view consisting of the result of `Document.getAgentReadableView()`. The temporary view is in the accessibility tree at the time of invocation, so any conformant assistive technology consuming the platform accessibility API exposes the summary without requiring vendor-specific implementation. The pattern parallels existing browser Reader Mode features (Safari Reader, Firefox Reader View, Edge Immersive Reader, Chrome Reading Mode), with one structural improvement: `Document.getAgentReadableView()` is deterministic, while Reader Mode is heuristic. The user agent is responsible for entering and leaving the summary view, announcing boundaries, and providing a return path to the full document.
+The primary surfacing path is a user-agent affordance — a browser-level "Read Summary" entry point. It calls `getAgentReadableView` on the subtree it targets. Scoping is the same as for any other caller: like `querySelectorAll` and `innerHTML`, the subtree defaults to the document root, and the view includes every `<ai>` element in that subtree. The temporary view is in the accessibility tree at the time of invocation, so any conformant assistive technology consuming the platform accessibility API exposes the summary without requiring vendor-specific implementation. The pattern parallels existing browser Reader Mode features (Safari Reader, Firefox Reader View, Edge Immersive Reader, Chrome Reading Mode), with one structural improvement: `getAgentReadableView` is deterministic, while Reader Mode is heuristic. The user agent is responsible for entering and leaving the summary view, announcing boundaries, and providing a return path to the full document.
 
 ### WCAG 2.2 Conformance
 
@@ -125,7 +125,7 @@ The proposal claims WCAG 2.2 Level AA conformance for the platform feature itsel
 
 - **1.3.1 Info and Relationships (Level A).** Satisfied by default. `<ai>` does not present visual information requiring programmatic relationship; `<noai>` preserves all native semantics of its children.
 - **1.1.1 Non-text Content (Level A).** `<noai>` wrapping a `<canvas>`, `<img>`, or other non-text element does not relieve any text-alternative obligation. The wrapped element's accessibility semantics are preserved regardless of `<noai>` parentage.
-- **2.4.5 Multiple Ways, 2.4.6 Headings and Labels, 3.3.2 Labels or Instructions.** Content required to satisfy these criteria must not be wrapped in `<noai>`.
+- **2.4.5 Multiple Ways, 2.4.6 Headings and Labels, 3.3.2 Labels or Instructions.** `<noai>` may wrap content these criteria cover. The creator chooses that scope. Authoring guidance discourages wrapping primary navigation, other wayfinding, form labels, and headings, because agent-mediated users lose a way through the page. See [authoring-guidance.md](./authoring-guidance.md#scope-of-noai).
 - **4.1.2 Name, Role, Value (Level A).** Satisfied. Neither element is a UI component.
 - **4.1.3 Status Messages (Level AA).** `<ai>` is not a live region; `aria-live` on `<ai>` has no effect because contents are outside the accessibility tree. `aria-live` regions inside `<noai>` continue to fire announcements normally.
 
@@ -139,7 +139,7 @@ The accessibility surface introduces specific abuse vectors: `<ai>`/visible cont
 
 ### Cross-Specification Coordination
 
-Implementation requires coordinated updates to: HTML Living Standard (element definitions, parsing model, `Document.getAgentReadableView()`), HTML-AAM 1.0 (entries for both elements), ARIA in HTML (table entries), and optionally the Accessibility Object Model (a `readableSummary` extension if the user-agent affordance is specified at the AOM level rather than as a UA-internal feature). CORE-AAM 1.2 and WAI-ARIA 1.3 require no amendment.
+Implementation requires coordinated updates to: HTML Living Standard (element definitions, parsing model, `getAgentReadableView` on `Element` and `Document`), HTML-AAM 1.0 (entries for both elements), ARIA in HTML (table entries), and optionally the Accessibility Object Model (a `readableSummary` extension if the user-agent affordance is specified at the AOM level rather than as a UA-internal feature). CORE-AAM 1.2 and WAI-ARIA 1.3 require no amendment.
 
 ## What the Pair Enables
 

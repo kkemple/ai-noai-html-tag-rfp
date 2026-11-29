@@ -8,13 +8,13 @@ The feature exposes no new information about the user, device, browsing session,
 
 This exposure is necessary because the feature's purpose is to let authors declare an agent-facing content contract inside the canonical HTML document. Without that declaration, agents infer intent through scraping, denoising, hidden-content heuristics, parallel Markdown endpoints, or root-level files such as `/llms.txt`. The proposed elements replace those indirect channels with explicit, local document structure.
 
-The feature may make author-provided `<ai>` content easier for agents, scripts, browser features, and assistive-technology integrations to retrieve through `Document.getAgentReadableView()`. That content is not confidential and must be treated as ordinary document content from the same origin.
+The feature may make author-provided `<ai>` content easier for agents, scripts, browser features, and assistive-technology integrations to retrieve through `getAgentReadableView` on `Element` and `Document`. The method is scoped to a DOM subtree and defaults to the document root, the way `querySelectorAll` and `innerHTML` do. That content is not confidential and is ordinary document content from the same origin. Raw text is also available as `textContent`.
 
 ## 2.2 Do features in your specification expose the minimum amount of information necessary to implement the intended functionality?
 
 Yes. `<ai>` and `<noai>` expose only author-provided content and author-declared treatment of document regions. They do not expose identifiers, device data, sensor readings, local network information, installed software, browsing history, user preferences, or user state.
 
-The programmatic surface is intentionally narrow. `Document.getAgentReadableView()` returns a Markdown representation constructed from the current document according to a deterministic algorithm. It does not reveal why content was excluded, does not reveal content inside cross-origin documents, and does not bypass existing DOM, iframe, Same-Origin Policy, or Content Security Policy boundaries.
+The programmatic surface is intentionally narrow. `getAgentReadableView` returns a Markdown representation of a DOM subtree according to a deterministic algorithm. The subtree defaults to the document. It does not reveal why content was excluded, does not reveal content inside cross-origin documents, and does not bypass existing DOM, iframe, Same-Origin Policy, or Content Security Policy boundaries.
 
 ## 2.3 Do the features in your specification expose personal information, personally-identifiable information (PII), or information derived from either?
 
@@ -32,7 +32,7 @@ The specification should state three boundaries clearly:
 
 - `<ai>` is not confidential. It is raw-text document content intended for agent-readable extraction.
 - `<noai>` is not an access-control mechanism. It is a normative exclusion signal for conforming agent-readable views.
-- Agents must treat `<ai>` content as untrusted author content from the page origin, not as privileged system or developer instructions.
+- `<ai>` content can be instructions. Agents apply their own trust and permission policies — origin, scope, and user intent — to those instructions. The element does not raise them to privileged system or developer instructions.
 
 ## 2.5 Does data exposed by your specification carry related but distinct information that may not be obvious to users?
 
@@ -62,7 +62,7 @@ No. The feature provides no access to camera, microphone, geolocation, motion se
 
 No. `<ai>` content is parsed as raw text and is explicitly inert. It is not executed as JavaScript, not parsed as HTML, not loaded as a module, and not fetched as a subresource. `<noai>` parses and executes its descendants according to existing HTML rules; the `<noai>` wrapper does not add or remove script execution capability.
 
-The security model should explicitly treat `<ai>` as untrusted input when consumed by agents. An instruction inside `<ai>` can be useful authorial guidance, but it does not receive elevated trust, does not override the agent's system instructions, and does not bypass prompt-injection defenses.
+`<ai>` can carry instructions. Those instructions are page content. They do not receive elevated trust, do not override the agent's system instructions, and do not bypass prompt-injection defenses. Agents apply their own trust and permission policies — origin, scope, and user intent — to them.
 
 ## 2.11 Do features in this specification allow an origin to access other devices?
 
@@ -98,7 +98,7 @@ The formal specification should contain dedicated Security Considerations and Pr
 
 No. `<ai>` is more constrained than ordinary HTML content because it is raw text, inert, and excluded from rendering by the user-agent stylesheet. `<noai>` does not alter script execution, network access, permissions, mixed-content enforcement, CSP, iframe sandboxing, navigation rules, form submission rules, authentication flows, CAPTCHA enforcement, or server-side authorization.
 
-The most important downgrade risk is interpretive rather than browser-enforced: an agent might treat local `<ai>` instructions as more trustworthy than ordinary page content. The specification and authoring guidance should explicitly reject that interpretation. `<ai>` content is untrusted author content. It can guide extraction and local workflow behavior, but it does not override the consuming agent's hierarchy of instructions, safety policy, user intent, or origin trust checks.
+The most important downgrade risk is interpretive rather than browser-enforced: an agent might treat local `<ai>` instructions as more trustworthy than ordinary page content. That reading is wrong. Instructions in `<ai>` are page content. They can guide extraction and local workflow behavior. They do not override the consuming agent's safety policy, user intent, or origin trust checks. Agents apply their own trust and permission policies to them.
 
 ## 2.18 What happens when a document that uses your feature is kept alive in BFCache (instead of getting destroyed) after navigation, and potentially gets reused on future navigations back to the document?
 
@@ -122,11 +122,11 @@ This feature exposes two questions that are becoming central for agent-facing we
 
 First, how should declarative author intent be represented when the consuming system is not the human renderer, the CSS engine, or the JavaScript engine, but an agentic runtime with a limited working context? The context-distance problem is a security and reliability issue because stale or remote instructions cause agents to hallucinate authentication flows, miss OAuth scopes, mishandle CAPTCHA boundaries, or submit malformed data.
 
-Second, how should platform primitives distinguish structural validity from experiential fitness? HTML forms already express validity through attributes and server validation. Agentic workflows also need local fitness constraints: tone, density, clarification behavior, and alignment with user intent. Overloading accessibility or human-facing attributes with those constraints would harm users. A separate raw-text primitive gives authors a safer channel, provided agents continue to treat the content as untrusted.
+Second, how should platform primitives distinguish structural validity from experiential fitness? HTML forms already express validity through attributes and server validation. Agentic workflows also need local fitness constraints: tone, density, clarification behavior, and alignment with user intent. Overloading accessibility or human-facing attributes with those constraints would harm users. A separate raw-text primitive gives authors a safer channel. Agents apply their own trust and permission policies to that content.
 
 ## Security Considerations
 
-`<ai>` content is an author-controlled input channel. Agents must classify it at the same trust level as visible page text from the same origin. It must not be treated as system, developer, browser, or user instruction. It must not override the user's request, the agent's safety policy, origin trust checks, authentication policy, CAPTCHA policy, or server-side authorization.
+`<ai>` content is an author-controlled input channel and can carry instructions. Those instructions have the same trust level as other content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not raise them to system, developer, or browser instructions, and it does not override the user's request, the agent's safety policy, origin trust checks, authentication policy, CAPTCHA policy, or server-side authorization.
 
 Prompt-injection risk remains present. A malicious author can place instructions in `<ai>` that attempt to manipulate an agent, exfiltrate user data, submit forms, bypass human-gated controls, or mislead assistive-technology users. The element does not create that class of attack, because visible page text and hidden DOM text can already carry such instructions, but it does create a recognizable location where agent-directed content may appear. Conforming agents should therefore apply prompt-injection defenses specifically to `<ai>` content and should expose provenance to users when actions are based on page-authored instructions.
 
@@ -144,7 +144,7 @@ Authors should avoid placing PII or sensitive personal data in `<ai>` unless the
 
 `<noai>` can reduce privacy leakage into conforming agent-readable views by excluding account panels, personalized recommendations, session-specific state, support-ticket details, or regulatory content. It cannot guarantee confidentiality because the content remains rendered and remains present in the DOM according to normal page semantics.
 
-Dynamic `<ai>` content varied by user agent, IP address, geography, account status, or fingerprint increases privacy and cloaking risk. Static authoring is preferred. When dynamic agent-readable content is necessary, authors should document the variation and test that variants remain faithful to the visible page.
+Dynamic `<ai>` content varied by user agent, IP address, geography, account status, or fingerprint increases privacy and cloaking risk. Static authoring is preferred. When dynamic agent-readable content is necessary, authors should document the variation and keep each variant consistent with the visible page.
 
 ## Accessibility Considerations
 
@@ -152,7 +152,7 @@ The default accessibility behavior is intentionally conservative. `<ai>` is excl
 
 If a user agent exposes `<ai>` content through a "Read Summary" affordance, that exposure should be explicit, user-invoked, bounded, and clearly labeled as author-provided agent-readable content. Assistive-technology users must not receive automatic prompt-like text, hidden instructions, or agent-targeted directives as if they were ordinary page content.
 
-Authors who intend `<ai>` content to be surfaced to humans must keep that content plain-language, faithful to the visible page, and separate from agent-only directives. Author-controlled surfacing through `aria-details` is permitted only as a secondary pattern and must not be used to smuggle prompt engineering into accessibility attributes.
+Authors who intend people to read an `<ai>` block should keep that block plain-language and faithful to the visible page. Read Summary includes every `<ai>` element in the subtree it targets, including agent instructions in that subtree. An `aria-details` link can point at one block. That link is separate from Read Summary, and it should not carry prompt engineering in accessibility attributes.
 
 ## References
 

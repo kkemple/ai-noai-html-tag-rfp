@@ -2,7 +2,7 @@
 
 ## Documentation Sites
 
-A developer asks an agent to integrate against an API whose documentation has version-specific warnings, required scopes, and deprecated examples on the same page. Today those rules often live in `/llms.txt`, a separate Markdown endpoint, or hidden MDX blocks that drift from the rendered documentation. `<ai>` lets the documentation author place generation rules directly beside the affected endpoint or code example, while `<noai>` lets the author exclude navigation, feedback widgets, and unrelated examples from the agent-readable view.
+A developer asks an agent to integrate against an API whose documentation has version-specific warnings, required scopes, and deprecated examples on the same page. Today those rules often live in `/llms.txt`, a separate Markdown endpoint, or hidden MDX blocks that drift from the rendered documentation. `<ai>` lets the documentation author place generation rules directly beside the affected endpoint or code example, while `<noai>` lets the author exclude feedback widgets and unrelated examples from the agent-readable view.
 
 ## Publishers and News Organizations
 
@@ -18,7 +18,7 @@ A product page contains specifications, price, availability, recommendations, A/
 
 ## Internal Enterprise Applications
 
-An internal assistant reads a procurement, HR, incident-management, or admin workflow page on behalf of an employee. The page contains workflow-specific rules and a large amount of chrome: side navigation, admin controls, empty states, analytics beacons, step indicators, and transient validation messages. `<ai>` can explain the workflow decision, required handoff, or API-preferred route, while `<noai>` removes chrome that otherwise consumes context and increases extraction error.
+An internal assistant reads a procurement, HR, incident-management, or admin workflow page on behalf of an employee. The page contains workflow-specific rules and a large amount of chrome: admin controls, empty states, analytics beacons, step indicators, and transient validation messages. `<ai>` can explain the workflow decision, required handoff, or API-preferred route, while `<noai>` removes chrome that otherwise consumes context and increases extraction error.
 
 ## Authentication and Human-Gated Workflows
 
@@ -30,8 +30,8 @@ A support-ticket form, quote request, configuration manifest, or onboarding scre
 
 ```html
 <section id="support-ticket-intake">
+  <nav>...customer portal navigation...</nav>
   <noai>
-    <nav>...customer portal navigation...</nav>
     <div class="marketing-banner">Need help faster? Check our FAQ!</div>
   </noai>
 
@@ -61,7 +61,7 @@ A support-ticket form, quote request, configuration manifest, or onboarding scre
 
 ## Accessibility Integrations
 
-A user-agent or assistive-technology integration surfaces an optional "Read Summary" view for a dense page. Current workarounds require separate accessible versions, heuristic reader modes, or ARIA attributes that were not designed to carry summary-level content. A dedicated `<ai>` block can provide a faithful summary for a deterministic user-agent affordance, while authoring guidance can keep agent-only instructions separate from human-readable summary text.
+A user-agent or assistive-technology integration can show a "Read Summary" view for a dense page. The view is the agent-readable view of the subtree the affordance targets, including every `<ai>` element in that subtree. Current workarounds require separate accessible versions, heuristic reader modes, or ARIA attributes that were not designed to carry summary-level content. An `aria-details` link can still point at one human-readable `<ai>` block. That link is separate from Read Summary.
 
 ## Developer Tooling and IDE Integration
 

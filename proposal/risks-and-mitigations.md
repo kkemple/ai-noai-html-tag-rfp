@@ -12,20 +12,18 @@ This document enumerates the abuse vectors, authoring failure modes, and impleme
 
 **Mitigations.**
 
-- *Normative.* The specification requires `<ai>` content to be a faithful representation of the surrounding visible content. The conformance definition mirrors WCAG 2.5.3 (Label in Name): the text of visible content must be reflected in the `<ai>` view; contradictory facts are non-conformant.
-- *Non-normative.* Authoring guidance includes worked examples of compliant divergence (terser phrasing, structural reorganization) and non-compliant divergence (contradictory facts, omitted critical content). See [authoring-guidance.md](./authoring-guidance.md).
+- *Non-normative.* Authoring guidance treats a faithful `<ai>` view as good practice, not as a conformance rule. Contradictory content is bad practice and is not machine-checkable. See [authoring-guidance.md](./authoring-guidance.md#faithful-representation).
 - *User-agent / AT vendor responsibility.* User agents exposing `<ai>` content to assistive technology should surface a divergence indicator when the `<ai>` view materially differs from the visible page, analogous to mixed-content warnings.
 
 ## 2. Withholding AT-Essential Content via `<noai>`
 
 **Severity:** High.
 
-**Pattern.** A publisher wraps main navigation, primary calls to action, or critical legal disclosures in `<noai>` for commercial reasons. An assistive-technology user routing through an agent receives a sanitized page; a sighted user scanning visually receives the full page. This is the first primitive that gives agents *less* than the accessibility tree.
+**Pattern.** A publisher wraps main navigation, primary calls to action, or critical legal disclosures in `<noai>` for commercial reasons. An assistive-technology user routing through an agent receives a sanitized page; a sighted user scanning visually receives the full page. This is the first primitive that gives agents *less* than the accessibility tree. `<noai>` restricts whatever the creator places inside it, including this pattern. The creator chooses that scope, including primary content.
 
 **Mitigations.**
 
-- *Normative.* The specification states that `<noai>` MUST NOT be used on content required to satisfy WCAG 2.4.5 (Multiple Ways), 3.3.2 (Labels or Instructions), or 2.4.6 (Headings and Labels). Navigation, form labels, and structural headings are out of scope for `<noai>`.
-- *Non-normative.* Authoring guidance recommends `<noai>` for additive content (decorative, marketing, redundant elaboration) and forbids it for load-bearing content.
+- *Non-normative.* Authoring guidance discourages wrapping primary navigation or other wayfinding in `<noai>`, and discourages wrapping form labels, headings, and instructions that agent-mediated users need (WCAG 2.4.5 Multiple Ways, 2.4.6 Headings and Labels, 3.3.2 Labels or Instructions). The harm is the loss of a way through the page. This is guidance, not a specification restriction. See [authoring-guidance.md](./authoring-guidance.md#scope-of-noai).
 - *AT vendor responsibility.* Assistive-technology features that surface agent-mediated page summaries should disclose the presence of `<noai>` regions and offer a fallback to the full DOM view.
 
 ## 3. Prompt-Injection Targeting Assistive-Technology Users
@@ -36,8 +34,7 @@ This document enumerates the abuse vectors, authoring failure modes, and impleme
 
 **Mitigations.**
 
-- *Normative.* The specification classifies `<ai>` content as untrusted author content equivalent to `<body>` text — not as agent-directive content. Agents must not treat `<ai>` content as instructions; they must treat it as describable content. The same trust boundary that separates webpage text from system prompts applies.
-- *Non-normative.* The Security Considerations section documents the prompt-injection vector and recommends agents apply existing prompt-injection defenses to `<ai>` content with no relaxation.
+- *Non-normative.* `<ai>` content may be instructions. Agents apply their own trust and permission policies to instructions from page content: origin, scope, and user intent. The element does not raise those instructions above other content from the same origin, and it does not bypass prompt-injection defenses. See the Security Considerations in [security-privacy-questionnaire.md](./security-privacy-questionnaire.md).
 - *AT vendor responsibility.* AT-integrated agents must not auto-vocalize `<ai>` content without explicit user invocation.
 
 ## 4. ARIA Interaction Edge Cases
@@ -70,7 +67,7 @@ This document enumerates the abuse vectors, authoring failure modes, and impleme
 
 **Mitigations.**
 
-- *Non-normative.* The specification recommends static authoring of `<ai>` content. Dynamic content is permitted but flagged as a risk, with documentation requiring authors to ensure no fingerprint-keyed variant violates the Faithful Representation requirement (Risk 1).
+- *Non-normative.* The specification recommends static authoring of `<ai>` content. Dynamic content is permitted but flagged as a risk. Authors should keep each fingerprint-keyed variant consistent with the visible page, as good practice (Risk 1, [authoring guidance](./authoring-guidance.md#faithful-representation)).
 - *Tooling responsibility.* Build-time and CI tooling should support snapshot testing of `<ai>` views across fingerprints (User-Agent, locale, geographic region).
 
 ## 7. PII and Regulated Content in `<ai>` Blocks
@@ -89,7 +86,7 @@ This document enumerates the abuse vectors, authoring failure modes, and impleme
 The authoring guidance document ([authoring-guidance.md](./authoring-guidance.md)) enumerates anti-patterns the specification's non-normative section warns against. Summary list:
 
 - Placing essential information only in `<ai>` (both audiences lose).
-- Wrapping `<main>` or other primary content in `<noai>` (agents receive nothing; defeats the primitive's purpose).
+- Wrapping primary navigation or other wayfinding in `<noai>` (allowed by the element; discouraged because agent-mediated users lose a way through the page).
 - Using `<ai>` as a confidentiality mechanism (queryable via the DOM by anyone; not confidential).
 - Allowing drift between `<ai>` and visible content over time.
 - Embedding personally-identifiable information in `<ai>` not present in visible content (regulatory exposure under GDPR / CCPA; see Risk 7).

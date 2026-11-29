@@ -24,11 +24,11 @@ The proposal documents eight identified risk vectors in [risks-and-mitigations.m
 7. **PII in `<ai>` blocks** — regulatory exposure from agent-forwarded personal data. (Medium)
 8. **Authoring anti-patterns** — misuse patterns documented in [authoring-guidance.md](./proposal/authoring-guidance.md).
 
-Each vector includes normative, non-normative, and vendor-responsibility mitigations. Security reports that identify new vectors or demonstrate that documented mitigations are insufficient are especially valuable.
+Each vector records the harm and the mitigations that apply, including authoring guidance, user-agent or assistive-technology behavior, and specification text where the specification defines the behavior. Security reports that identify new vectors or demonstrate that documented mitigations are insufficient are especially valuable.
 
 ## Trust Model
 
-`<ai>` content is untrusted author content at the same trust level as visible page text. It must not be treated as system instructions, developer instructions, or elevated-privilege directives by any consuming agent. This trust boundary is the proposal's primary security property and is documented in [security-privacy-questionnaire.md](./proposal/security-privacy-questionnaire.md).
+`<ai>` content can carry author instructions. Those instructions have the same trust level as other content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent. The element does not raise the text to system, developer, or elevated-privilege instructions, and it does not bypass those policies. This trust boundary is the proposal's primary security property and is documented in [security-privacy-questionnaire.md](./proposal/security-privacy-questionnaire.md).
 
 ## Response
 

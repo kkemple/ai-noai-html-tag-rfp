@@ -40,5 +40,5 @@ A proposal package for WICG, W3C TAG, WHATWG HTML, browser-vendor review, and th
 
 - **`<ai>`** — Block-level element. Contents are raw text (CommonMark Markdown), excluded from the render tree. Opt-in: content intended for agent consumption.
 - **`<noai>`** — Block-level element. Contents render normally but are excluded from the agent-readable view. Opt-out: content withheld from agents.
-- **Agent-readable view** — The deterministic Markdown representation of the document produced by `Document.getAgentReadableView()`.
-- **Faithful representation** — The normative requirement that `<ai>` content not contradict the surrounding visible content.
+- **Agent-readable view** — The deterministic Markdown representation of a DOM subtree, produced by `getAgentReadableView` on `Element` or `Document`. The subtree defaults to the document.
+- **Faithful representation** — Authoring guidance that `<ai>` content should not contradict the surrounding visible content. It is not a specification requirement.

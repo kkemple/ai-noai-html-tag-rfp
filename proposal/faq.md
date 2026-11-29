@@ -18,7 +18,9 @@ The same critique applies to `robots.txt`, `data-nosnippet`, and the `noai`/`noi
 
 ## Won't every publisher just wrap their entire body in `<noai>`?
 
-Some will. That is a fair authorial choice and reflects a real preference about how content should circulate in the agentic web. The proposal does not force trade. It standardizes how the trade is declared.
+Some will. That is a fair authorial choice and reflects a real preference about how content should circulate in the agentic web. `<noai>` restricts whatever the creator places inside it, including primary content and an entire document body. The proposal does not force trade. It standardizes how the trade is declared.
+
+Wrapping primary navigation or other wayfinding is allowed. Authoring guidance discourages it, because agent-mediated users lose a way through the page. See [Scope of `<noai>`](./authoring-guidance.md#scope-of-noai).
 
 ## How does this interact with `robots.txt` and crawler directives?
 
@@ -50,7 +52,7 @@ No. WEI was an attestation feature that gave servers a signal about the client e
 
 ## How does an agent actually construct the agent-readable view?
 
-The HTML specification defines a deterministic algorithm. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, and normalizes whitespace. In a browser context, the algorithm is exposed as `Document.getAgentReadableView()`, which returns the Markdown view as a string. Implementations outside the browser run the same specified algorithm against a parsed document representation.
+The HTML specification defines a deterministic algorithm over a DOM subtree. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The algorithm excludes every `<noai>` subtree inside that root, emits the raw-text content of every `<ai>` element there in document order, applies specified extraction rules over the remaining content, and normalizes whitespace. `getAgentReadableView`, on `Element` and `Document`, returns that view as a Markdown string. `<ai>` and `<noai>` use `HTMLElement`. Raw text of an `<ai>` element is `textContent`. Callers find elements with existing selectors, such as `querySelectorAll('ai')`. Normative IDL is not written yet. A user-agent "Read Summary" affordance uses the same method on the subtree it targets, including every `<ai>` element in that subtree. Implementations outside the browser run the same specified algorithm against a parsed document representation.
 
 ## Does `<ai>` replace form validation or server-side schemas?
 
@@ -66,7 +68,7 @@ Agentic self-correction is the agent's ability to compare its intended action ag
 
 ## Is the content of `<ai>` trusted by the agent?
 
-It has the same trust level as any other content from the document's origin. The element does not elevate trust and does not bypass the agent's own prompt-injection defenses. Agents must treat `<ai>` content as untrusted input from the page.
+`<ai>` content can be instructions. The instruction sits next to the markup it applies to. It has the same trust level as any other content from the document's origin. The element does not elevate trust. Agents apply their own trust and permission policies — origin, scope, and user intent — to those instructions. The element does not bypass prompt-injection defenses.
 
 ## Does `<ai>` work with Shadow DOM?
 
