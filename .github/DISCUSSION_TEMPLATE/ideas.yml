@@ -1,0 +1,24 @@
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share an idea for the proposal. This form records the idea. It does not change the documents.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What is the idea, in a few sentences?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Related problem
+      description: Which author, reader, or agent problem does this connect to?
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Related documents, discussions, or examples.

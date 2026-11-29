@@ -1,5 +1,7 @@
 # Native HTML Primitives for the Agentic Web (`<ai>` and `<noai>`)
 
+Normative IDL, numbered algorithms, and conformance classes are not written yet. TODO (maintainer): add them. Related open questions are in the explainer: [Open questions](./explainer.md#open-questions).
+
 Since mid-2025, documentation sites have routinely shipped a second, agent-readable surface because HTML has no way for an author to say which content is for an agent and which is not. This document is the engineering-facing specification draft. The problem statement is in the explainer: [Introduction](./explainer.md#introduction).
 
 ## Two Primitives, One Authorial Contract
@@ -38,7 +40,7 @@ Any consumer of a parsed document uses the same surface. The narrative is in the
 
 **`Document.getAgentReadableView()`.** Method on `Document` that runs the construction algorithm against the current document state and returns the result as a Markdown string. Available in any context that holds a parsed `Document`.
 
-**`HTMLAIElement` and `HTMLNoAIElement`.** Dedicated DOM interfaces, parallel to `HTMLScriptElement` and `HTMLStyleElement`. `HTMLAIElement` exposes the raw-text content of the element. `HTMLNoAIElement` carries no element-specific properties beyond those inherited from `HTMLElement`; exclusion semantics are handled by the construction algorithm.
+**`HTMLAIElement` and `HTMLNoAIElement`.** Dedicated DOM interfaces, parallel to `HTMLScriptElement` and `HTMLStyleElement`. `HTMLAIElement` exposes the raw-text content of the element. The property name is unspecified, as is where each `<ai>` block is placed relative to extracted content. Both are open questions in the explainer: [Open questions](./explainer.md#open-questions). `HTMLNoAIElement` carries no element-specific properties beyond those inherited from `HTMLElement`; exclusion semantics are handled by the construction algorithm.
 
 **CSS pseudo-classes.** `:agent-readable` matches elements that are not within a `<noai>` ancestor subtree. `:agent-excluded` matches elements within a `<noai>` subtree.
 

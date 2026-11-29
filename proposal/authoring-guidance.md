@@ -44,11 +44,44 @@ When an author intends `<ai>` content to be surfaced to assistive-technology use
 
 If the `<ai>` content includes both AT-surfaceable and agent-only material, separate `<ai>` blocks are recommended — one for human-readable summary, one for agent-targeted directives — with the AT-surfaceable block referenced by `aria-details`.
 
+This markup shows that split. The summary block is the `aria-details` target. `id`, `class`, `lang`, and `dir` are global attributes the [Naming and Identification](#naming-and-identification) section allows on `<ai>`.
+
+```html
+<article>
+  <h2>Token lifetime</h2>
+  <p aria-details="token-lifetime-summary">
+    Access tokens in this flow expire after five minutes.
+  </p>
+  <ai id="token-lifetime-summary" class="summary" lang="en" dir="ltr">
+    Access tokens in this flow expire after five minutes.
+  </ai>
+  <ai id="token-lifetime-directives" class="directives" lang="en" dir="ltr">
+    When generating sample code for this section, state that access tokens expire after five minutes.
+  </ai>
+</article>
+```
+
 ## Co-location and Context Distance
 
 `<ai>` content lives in the same source file as the visible content it supplements. The contract's primary advantage over `/llms.txt` and similar parallel-endpoint workarounds is the reduction of both production drift and context distance. Authors should treat any divergence between `<ai>` and visible content as a bug.
 
 Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. Local placement lets the consuming agent encounter the rule at the moment it needs the rule.
+
+This markup places the `<ai>` block in the same section as the form. The numeric limits stay on the control.
+
+```html
+<section>
+  <h2>Seat count</h2>
+  <p>This form asks for a seat count from 1 to 20.</p>
+  <form action="/quotes" method="post">
+    <label for="seats">Seats</label>
+    <input id="seats" name="seats" type="number" required min="1" max="20">
+    <ai id="seats-summary" lang="en">
+      This form asks for a seat count from 1 to 20.
+    </ai>
+  </form>
+</section>
+```
 
 **Recommended tooling:**
 

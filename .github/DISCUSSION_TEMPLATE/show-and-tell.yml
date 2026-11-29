@@ -1,0 +1,23 @@
+title: "[Show and tell] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Show a prototype, authoring example, or integration. Filing this form does not change the proposal documents.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What you made
+      description: Describe it in a few sentences.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: A URL for the work, if it is public.
+  - type: textarea
+    id: relation
+    attributes:
+      label: Relation to the proposal
+      description: Which document or use case it connects to, if any.
