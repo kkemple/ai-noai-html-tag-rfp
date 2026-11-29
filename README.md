@@ -19,7 +19,7 @@ Every documentation site, publisher, and enterprise application is now routing a
 ### Proposal
 
 - [explainer.md](./proposal/explainer.md) — TAG-shaped explainer. Canonical proposal document.
-- [proposal.md](./proposal/proposal.md) — Engineering-facing specification draft.
+- [proposal.md](./proposal/proposal.md) — Engineering-facing specification draft. Normative IDL, numbered algorithms, and conformance classes are not written yet.
 
 ### Design Rationale
 
@@ -65,4 +65,4 @@ Kurtis Kemple. Independent contributor. Head of DevEx @sentry.
 
 ## Feedback
 
-Use repository issues for technical feedback, standards-position discussion, implementation questions, and authoring examples. See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
+Use repository issues for technical feedback, standards-position discussion, concrete specification issues, and authoring examples. Open-ended questions go to [Discussions](https://github.com/kkemple/ai-noai-html-tag-rfp/discussions). See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.

@@ -1,0 +1,19 @@
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for an open-ended question. For a concrete objection, use case, or specification issue, [open an issue](https://github.com/kkemple/ai-noai-html-tag-rfp/issues/new/choose).
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What do you want to know?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Link the document, heading, or example the question is about, if you have one.

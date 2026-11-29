@@ -1,0 +1,13 @@
+# Rule docs: https://github.com/DavidAnson/markdownlint/blob/v0.42.2/doc/Rules.md
+# Disabled so the current documents pass without a reformat.
+config:
+  # Paragraphs in the proposal documents are longer than 80 characters.
+  MD013: false
+  # Some headings are followed directly by a list.
+  MD022: false
+  # Those lists are not surrounded by a blank line.
+  MD032: false
+  # Reference sections include bare URLs.
+  MD034: false
+  # The pull request template starts at heading level 2.
+  MD041: false

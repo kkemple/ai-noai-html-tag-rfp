@@ -4,9 +4,9 @@ Thank you for your interest in the `<ai>` and `<noai>` proposal.
 
 ## How to Contribute
 
-**Technical feedback, standards-position discussion, implementation questions, and authoring examples** — please open a [GitHub issue](https://github.com/kkemple/ai-noai-html-tag-rfp/issues/new/choose).
+**Concrete objections, use cases, specification issues, standards-position discussion, and authoring examples** — please open a [GitHub issue](https://github.com/kkemple/ai-noai-html-tag-rfp/issues/new/choose).
 
-**Open questions** — please use [GitHub Discussions](https://github.com/kkemple/ai-noai-html-tag-rfp/discussions).
+**Open-ended questions** — please use [GitHub Discussions](https://github.com/kkemple/ai-noai-html-tag-rfp/discussions). This includes implementation questions that are not a concrete specification issue. Blank issues are disabled. Routing follows [.github/ISSUE_TEMPLATE/config.yml](./.github/ISSUE_TEMPLATE/config.yml).
 
 **Substantive changes to the proposal** — please open a pull request with a clear description of what the change addresses and why. See [GOVERNANCE.md](./GOVERNANCE.md) for the review process.
 
