@@ -25,10 +25,10 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 
 - [ ] Incorporate TAG, WICG, and standards-position feedback into explainer and specification.
 - [ ] Open WHATWG HTML issue once WICG discussion stabilizes the shape.
-- [ ] Develop a reference polyfill demonstrating parser behavior, DOM interfaces, `Document.getAgentReadableView()`, and user-agent stylesheet defaults.
+- [ ] Develop a reference polyfill demonstrating parser behavior, `getAgentReadableView` on `Element` and `Document`, and user-agent stylesheet defaults.
 - [ ] Publish initial web-platform-tests covering parser, serialization, nesting, Shadow DOM, and construction algorithm.
 - [ ] Produce CMS integration guides (WordPress, Next.js, Astro, Hugo) showing co-located `<ai>` and `<noai>` authoring.
-- [ ] Develop build-time linting tooling for faithful-representation validation.
+- [ ] Document editorial review for keeping `<ai>` content consistent with the visible page.
 - [ ] Document integration patterns with MCP tool outputs and AGENTS.md directives.
 - [ ] Publish developer-facing tutorials and examples.
 
@@ -47,7 +47,7 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 - [ ] Measure context-token savings from `<noai>` exclusion.
 - [ ] Measure task-success improvement when `<ai>` instructions sit near authentication and form boundaries.
 - [ ] Test accessibility behavior when summaries are surfaced through user-agent affordances.
-- [ ] Validate agent-vendor integration: do agents treat `<ai>` content correctly as untrusted author content?
+- [ ] Validate agent-vendor integration: do agents apply their own trust and permission policies (origin, scope, user intent) to `<ai>` instructions?
 
 **Exit criteria:** Browser prototype exists behind a flag. Developer testing program active with at least five participating sites. Quantitative evidence on drift, token savings, or task success collected.
 

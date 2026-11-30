@@ -4,47 +4,50 @@ This document collects non-normative authoring guidance for the `<ai>` and `<noa
 
 ## Faithful Representation
 
-`<ai>` content must be a faithful representation of the surrounding visible content. The same boundary that WCAG 2.5.3 (Label in Name) draws between accessible names and visible labels applies: terser phrasing is acceptable; structural reorganization is acceptable; contradictory facts and omitted critical content are not.
+Good practice is to keep `<ai>` content a faithful representation of the surrounding visible content. The comparison is WCAG 2.5.3 (Label in Name): terser phrasing is fine; structural reorganization is fine; contradictory facts and omitted critical content are bad practice. This is authoring advice. It is not a specification requirement, and it is not machine-checkable, in the same way that dark patterns aimed at screen readers are bad practice and not machine-checkable.
 
-**Compliant divergence:**
+**Sound divergence:**
 
 - Visible page contains a long narrative; `<ai>` contains a five-bullet summary of the same narrative.
 - Visible page contains a code example with surrounding prose; `<ai>` contains the code example with rules an agent should apply when generating similar code.
 - Visible page contains an interactive widget; `<ai>` contains a textual description of what the widget does and the steps a user takes to operate it.
 
-**Non-compliant divergence:**
+**Bad practice:**
 
 - Visible page recommends Library A; `<ai>` recommends Library B.
 - Visible page contains a deprecation warning; `<ai>` omits the warning.
 - Visible page contains a navigation menu; `<ai>` contains marketing copy not present in the rendered document.
 
-## Use `<noai>` Only for Additive Content
+## Scope of `<noai>`
 
-**Recommended uses of `<noai>`:**
+`<noai>` restricts anything inside it. What goes inside is the content creator's choice, including primary content and an entire document body. Wrapping `<main>` is a fair authorial choice. See the [publisher](./use-cases.md#publishers-and-news-organizations) and [artist](./use-cases.md#artist-galleries-and-creative-portfolios) use cases, and the [FAQ](./faq.md#wont-every-publisher-just-wrap-their-entire-body-in-noai).
 
-- Decorative content not load-bearing for the page's purpose.
+**Common uses:**
+
+- Decorative content.
 - Interactive widgets that do not translate into prose (3D scenes, canvas elements, complex form state).
 - Dynamic recommendation widgets, A/B-tested copy, session-specific personalization.
-- Site chrome (footers, secondary navigation, advertising) that is not the page's content.
+- Site chrome such as footers and advertising.
+- Licensed, paywalled, or original work the creator chooses to withhold.
 
-**Anti-patterns:**
+**Discouraged practice:**
 
-- Wrapping `<main>` in `<noai>` defeats the proposal's purpose; agents receive nothing useful.
-- Wrapping primary navigation in `<noai>` harms agent-mediated users compared to direct-DOM users (see [risks-and-mitigations.md](./risks-and-mitigations.md) §2).
-- Wrapping form labels, headings, or any content required for WCAG 2.4.5 (Multiple Ways), 2.4.6 (Headings and Labels), or 3.3.2 (Labels or Instructions) in `<noai>` is non-conformant.
+Wrapping primary navigation or other wayfinding in `<noai>` is allowed. It is discouraged because it harms agent-mediated users compared with people who use the page directly. Those users lose a way through the page (WCAG 2.4.5 Multiple Ways, 2.4.6 Headings and Labels). The same harm applies to form labels, headings, and instructions those criteria and WCAG 3.3.2 (Labels or Instructions) depend on. This is guidance, not a specification restriction. See [risks-and-mitigations.md](./risks-and-mitigations.md) §2.
 
 ## Plain Language for AT-Surfaced Content
 
-When an author intends `<ai>` content to be surfaced to assistive-technology users via the user-agent "Read Summary" affordance or via `aria-details` association, the content must read as prose to a human:
+Read Summary shows the agent-readable view of the subtree it targets. That is the same view `getAgentReadableView` returns for that subtree, including every `<ai>` element in it. The subtree defaults to the document, the same way `querySelectorAll` and `innerHTML` default to the document. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary.
 
-- No agent-specific instructions ("always include the X scope") in the surfaced text.
-- No prompts, role-play scaffolding, or LLM-targeted markup.
+When an author expects people to read an `<ai>` block, that block should read as prose:
+
+- No agent-specific instructions ("always include the X scope") in text meant for people.
+- No prompts, role-play scaffolding, or LLM-targeted markup in text meant for people.
 - Plain language at or below the lower-secondary education reading level (per WCAG 3.1.5 guidance).
-- Faithful representation of the visible page (per *Faithful Representation*, above).
+- Faithful to the visible page (per *Faithful Representation*, above).
 
-If the `<ai>` content includes both AT-surfaceable and agent-only material, separate `<ai>` blocks are recommended — one for human-readable summary, one for agent-targeted directives — with the AT-surfaceable block referenced by `aria-details`.
+Separate `<ai>` blocks are useful when one block is a human-readable summary and another is agent instructions. `aria-details` can point at the summary. Read Summary still includes every `<ai>` element in the subtree it targets.
 
-This markup shows that split. The summary block is the `aria-details` target. `id`, `class`, `lang`, and `dir` are global attributes the [Naming and Identification](#naming-and-identification) section allows on `<ai>`.
+This markup shows an `aria-details` link to the summary block. `id`, `class`, `lang`, and `dir` are global attributes the [Naming and Identification](#naming-and-identification) section allows on `<ai>`.
 
 ```html
 <article>
@@ -63,7 +66,7 @@ This markup shows that split. The summary block is the `aria-details` target. `i
 
 ## Co-location and Context Distance
 
-`<ai>` content lives in the same source file as the visible content it supplements. The contract's primary advantage over `/llms.txt` and similar parallel-endpoint workarounds is the reduction of both production drift and context distance. Authors should treat any divergence between `<ai>` and visible content as a bug.
+`<ai>` content lives in the same source file as the visible content it supplements. The contract's primary advantage over `/llms.txt` and similar parallel-endpoint workarounds is the reduction of both production drift and context distance. Authors should keep `<ai>` content consistent with the visible content it supplements.
 
 Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. Local placement lets the consuming agent encounter the rule at the moment it needs the rule.
 
@@ -85,7 +88,6 @@ This markup places the `<ai>` block in the same section as the form. The numeric
 
 **Recommended tooling:**
 
-- Build-time linting that diffs `<ai>` text against visible text and flags semantic divergence.
 - CI tests that snapshot `<ai>` views across fingerprints (User-Agent, locale, geographic region) and fail on unexplained variation.
 - Editorial review processes that update `<ai>` content alongside visible content as a matter of process discipline.
 
@@ -99,7 +101,7 @@ When an interaction can fail because user input is underspecified, state the sel
 
 ## `<ai>` is Not Confidential
 
-`<ai>` content is queryable via the DOM by any script in the page and is included in the result of `Document.getAgentReadableView()`. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
+`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and it is included in `getAgentReadableView` for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
 
 If content must not be exposed to agents, place it in `<noai>` (which excludes it from the agent-readable view but renders normally to humans) or omit it from the document entirely.
 
@@ -113,7 +115,7 @@ Personally-identifiable information, sensitive personal data, and content subjec
 
 Static `<ai>` content is recommended over dynamic content. Dynamic `<ai>` content (varied by User-Agent, IP, or session) creates a cloaking surface that auditing tools cannot easily detect.
 
-When dynamic `<ai>` content is required (for example, a personalized agent context for a logged-in user), the author should document the variation explicitly and ensure that no fingerprint-keyed variant violates the *Faithful Representation* requirement.
+When dynamic `<ai>` content is required (for example, a personalized agent context for a logged-in user), the author should document the variation explicitly and keep each variant consistent with the visible page, per *Faithful Representation* above.
 
 ## Naming and Identification
 
@@ -130,10 +132,10 @@ ARIA attributes are not permitted on `<ai>`. ARIA attributes valid on a generic 
 The following anti-patterns appear in [risks-and-mitigations.md](./risks-and-mitigations.md) §8 and are reproduced here for authoring reference:
 
 - Placing essential information only in `<ai>`. Both audiences lose. `<ai>` is supplementary, never primary.
-- Wrapping `<main>` or other primary content in `<noai>`. Agents receive nothing; the primitive's purpose is defeated.
+- Wrapping primary navigation or other wayfinding in `<noai>`. The element allows it. It harms agent-mediated users, who lose a way through the page. See [risks-and-mitigations.md](./risks-and-mitigations.md) §2.
 - Using `<ai>` as a confidentiality mechanism. `<ai>` is queryable by anyone; it is not confidential.
 - Allowing drift between `<ai>` and visible content over time. Author processes must treat the two as a single editorial unit.
 - Placing interaction-specific rules only in a site-level file when the governed interaction appears deeper in the document or workflow.
 - Embedding personally-identifiable information in `<ai>` not present in visible content. Regulatory exposure under GDPR / CCPA.
 - Inconsistency between `<ai>` content and visible content even with positive authorial intent.
-- Authoring `<ai>` content as agent prompts or instructions intended to manipulate agent behavior toward users. The specification classifies `<ai>` content as untrusted author content; agents will not honor instructions placed in `<ai>` blocks.
+- Using `<ai>` instructions to manipulate an agent into harming the user. Instructions are legitimate page content. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not grant elevated privilege.

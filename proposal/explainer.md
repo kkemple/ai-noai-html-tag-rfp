@@ -73,7 +73,7 @@ The proposal addresses scenarios that span documentation, publishing, creative w
 
 **E-commerce product pages.** Agent-readable specifications, prices, and availability without exposing dynamic recommendation widgets, A/B-tested copy, or session-specific personalization.
 
-**Internal enterprise applications.** Agent context for internal tooling. UI chrome, navigation, and admin controls wrapped in `<noai>` so internal AI assistants reading the page focus on the actual workflow content.
+**Internal enterprise applications.** Agent context for internal tooling. UI chrome and admin controls wrapped in `<noai>` so internal AI assistants reading the page focus on the actual workflow content.
 
 **Forms and constrained submissions.** Co-located instructions for ticket filing, configuration manifests, quote requests, onboarding flows, and other interactions where native validation governs the structural shape while authorial guidance governs tone, density, and clarification behavior.
 
@@ -95,7 +95,7 @@ Two HTML primitives, paired in the same shape as `<script>` and `<noscript>`, gi
 
 `<ai>` is metadata content and does not produce flow content. Its contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements.
 
-`<noai>` is a block-level element whose contents render normally but are excluded from the agent-readable view of the document. Its purpose is to wrap regions an agent should skip — interactive menus, canvas elements, 3D scenes, copyrighted artwork, anything that does not translate or anything an author chooses to withhold.
+`<noai>` is a block-level element whose contents render normally but are excluded from the agent-readable view of the document. It restricts whatever the creator places inside it. That can be canvas elements, 3D scenes, copyrighted artwork, anything that does not translate, or any other region the creator chooses to withhold, including primary content.
 
 The pair establishes a three-tier consent model:
 
@@ -121,11 +121,11 @@ That distance is an architectural failure mode. As the instruction moves farther
 
 The contract requires a specified programmatic surface that any consumer operating over a parsed document — JavaScript in the page, browser-internal agent integrations, extensions, assistive technology, or server-side processors — accesses consistently.
 
-**Construction algorithm.** The HTML specification defines a deterministic algorithm for converting a parsed document into the agent-readable view. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, normalizes whitespace, and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
+**Construction algorithm.** The HTML specification defines a deterministic algorithm for the agent-readable view of a DOM subtree. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, normalizes whitespace, and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
 
-**`Document.getAgentReadableView()`.** Method on `Document` that runs the construction algorithm against the current document state and returns the result as a Markdown string. Available in any context that holds a parsed `Document`.
+**`getAgentReadableView`.** A method on `Element` and `Document`. It runs the construction algorithm on a DOM subtree and returns the agent-readable view as a Markdown string. Scoping works like `querySelectorAll` and `innerHTML`: the subtree defaults to the document root, and the result includes every `<ai>` element in that subtree. `<noai>` exclusion and extraction of the remaining content are part of the same method. Normative IDL is not written yet. See [Open questions](#open-questions). Available in any context that holds a parsed document.
 
-**`HTMLAIElement` and `HTMLNoAIElement`.** Dedicated DOM interfaces, parallel to `HTMLScriptElement` and `HTMLStyleElement`. `HTMLAIElement` exposes the raw-text content of the element. The property name is unspecified. The construction algorithm also leaves unspecified where each `<ai>` block is placed relative to extracted content. Both are recorded under [Open questions](#open-questions). `HTMLNoAIElement` carries no element-specific properties beyond those inherited from `HTMLElement`; exclusion semantics are handled by the construction algorithm.
+**Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`. Where each `<ai>` block is placed relative to extracted content is unspecified. That placement is recorded under [Open questions](#open-questions).
 
 **CSS pseudo-classes.** `:agent-readable` matches elements that are not within a `<noai>` ancestor subtree. `:agent-excluded` matches elements within a `<noai>` subtree.
 
@@ -172,8 +172,8 @@ This creates a self-correction path inside the document context. Before submissi
       <code>...</code>
     </div>
 
+    <nav>...site navigation...</nav>
     <noai>
-      <nav>...site navigation...</nav>
       <canvas id="auth-flow-diagram">...</canvas>
     </noai>
   </main>
@@ -217,16 +217,8 @@ The structural argument that runs through every alternative is the same: the con
 
 ## Open questions
 
-The documents below describe the same topics in different ways. This list records the differences. It does not choose a resolution.
-
-1. **Navigation inside `<noai>`.** The [example](#example) in this explainer and the [support-ticket example](./use-cases.md#forms-and-constrained-submissions) wrap `<nav>` in `<noai>`. [Authoring guidance](./authoring-guidance.md#use-noai-only-for-additive-content) and [risks and mitigations §2](./risks-and-mitigations.md#2-withholding-at-essential-content-via-noai) say primary navigation is out of scope for `<noai>`.
-2. **How far `<noai>` may go.** [Authoring guidance](./authoring-guidance.md#use-noai-only-for-additive-content) recommends `<noai>` for additive content. The [publisher](./use-cases.md#publishers-and-news-organizations) and [artist](./use-cases.md#artist-galleries-and-creative-portfolios) use cases describe withholding primary content, and the [FAQ](./faq.md#wont-every-publisher-just-wrap-their-entire-body-in-noai) treats wrapping a document body in `<noai>` as an authorial choice.
-3. **Whether faithful representation is normative.** [Risks and mitigations §1](./risks-and-mitigations.md#1-cloaking--ai-diverging-from-visible-content) calls faithful representation a normative specification requirement. The introduction of [authoring guidance](./authoring-guidance.md) says the patterns in that document are not required for specification conformance. [Faithful representation](./authoring-guidance.md#faithful-representation) is one of those patterns.
-4. **Whether `<ai>` contents are instructions.** The [example](#example) in this explainer, the [support-ticket example](./proposal.md#examples), and the [forms use case](./use-cases.md#forms-and-constrained-submissions) present `<ai>` contents as instructions to an agent. [Risks and mitigations §3](./risks-and-mitigations.md#3-prompt-injection-targeting-assistive-technology-users) and the [authoring guidance anti-pattern summary](./authoring-guidance.md#anti-pattern-summary) say the specification classifies `<ai>` content as untrusted author content and that agents must not treat it as instructions.
-5. **What the Read Summary path includes.** [proposal.md](./proposal.md#user-agent-read-summary-affordance) describes the Read Summary view as the result of `Document.getAgentReadableView()`. [Authoring guidance](./authoring-guidance.md#plain-language-for-at-surfaced-content) also describes an `aria-details` reference to one `<ai>` block. Whether that path uses the full method output, a subset, or only `aria-details`-linked blocks is unsettled.
-6. **Raw-text property name.** The [programmatic surface](#the-programmatic-surface) says `HTMLAIElement` exposes the raw-text content of the element. The property name is unspecified. TODO (maintainer).
-7. **Where `<ai>` blocks land.** The construction algorithm emits the raw-text content of every `<ai>` element in document order and applies extraction rules over the remaining content. Where each `<ai>` block is placed relative to that extracted content is unspecified. TODO (maintainer).
-8. **Normative specification text.** [proposal.md](./proposal.md) does not yet include normative IDL, numbered algorithms, or conformance classes. TODO (maintainer).
+1. **Where `<ai>` blocks land.** The construction algorithm emits the raw-text content of every `<ai>` element in document order and applies extraction rules over the remaining content. Where each `<ai>` block is placed relative to that extracted content is unspecified. TODO (maintainer).
+2. **Normative specification text.** [proposal.md](./proposal.md) does not yet include normative IDL, numbered algorithms, or conformance classes. TODO (maintainer).
 
 ## Stakeholder Review
 
@@ -235,7 +227,7 @@ The proposal requires review from five constituencies because each bears a diffe
 - **W3C TAG.** Architectural review of the element shape, the agent-readable construction algorithm, privacy boundaries, and abuse mitigations.
 - **Browser vendors.** Interoperability review for parsing, DOM interfaces, user-agent stylesheet behavior, accessibility mappings, DevTools, and web-platform-tests.
 - **Web developers and CMS vendors.** Authoring-feasibility review for co-location, drift control, build-time linting, and integration into documentation, publishing, commerce, and enterprise application stacks.
-- **Agent and AI tooling vendors.** Consumer review for extraction quality, context-distance reduction, prompt-injection handling, and correct treatment of `<ai>` content as untrusted page content.
+- **Agent and AI tooling vendors.** Consumer review for extraction quality, context-distance reduction, prompt-injection handling, and how agents apply trust and permission policy to `<ai>` instructions.
 - **Publishers, artists, and rights-holders.** Consent-surface review for the `<noai>` signal, element-level granularity, and legal or policy referenceability.
 
 No public positions on this proposal are recorded in this repository. The [roadmap](../ROADMAP.md) still lists the W3C TAG design review, the Mozilla standards-position request, and the WebKit standards-position request as open.
@@ -246,9 +238,9 @@ Full answers to the W3C Self-Review Questionnaire live in [security-privacy-ques
 
 **Privacy.** The elements expose no new information about the user or device. They declare authorial intent over content already present in the document. No identifiers, no device data, no user state, no cross-origin leakage. Both elements operate identically in normal and private browsing modes.
 
-**Security.** `<ai>` content is parsed as raw text and excluded from the render tree, eliminating the script-injection surface that any HTML-parsed alternative would carry. Agents reading `<ai>` content must treat it as untrusted input from the document's origin, exactly as they treat any other content from the same origin — the element does not elevate trust and does not bypass the agent's own prompt-injection defenses. `<noai>` does not affect rendering, scripting, or the security posture of the surrounding document.
+**Security.** `<ai>` content is parsed as raw text and excluded from the render tree, eliminating the script-injection surface that any HTML-parsed alternative would carry. That content can be instructions for an agent. Instructions have the same trust level as other content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not elevate those instructions, and it does not bypass prompt-injection defenses. `<noai>` does not affect rendering, scripting, or the security posture of the surrounding document.
 
-**Accessibility.** The default accessibility behavior of both elements follows existing render-tree and mapping precedent. `<ai>` is excluded from the accessibility tree by `display: none` and structural exclusion (CORE-AAM 1.2 §3.3, ARIA 1.3 §4.4.2). `<noai>` parses normally; its children are exposed to assistive technology unchanged. HTML-AAM entries for both elements follow the `<script>`/`<style>`/`<template>`/`<noscript>` precedent (no corresponding role, not mapped). The primary surfacing path for AT users is a user-agent "Read Summary" affordance that produces a temporary document view from `Document.getAgentReadableView()` — parallel to Safari Reader and Firefox Reader View, with the structural improvement that the underlying view is deterministic rather than heuristic. Author-controlled surfacing via `aria-details` (per ARIA 1.3 §5.2.7.3) is permitted but documented as a secondary pattern given uneven AT support. The proposal does not claim cognitive accessibility as a primary use case; the plain-language-summary case is deferred to a future companion proposal coordinated with WAI-Adapt. WCAG 2.2 conformance, the full risk enumeration (cloaking, withholding of AT-essential content, prompt-injection targeting AT users), HTML-AAM entry shapes, and authoring guidance are documented in [proposal.md §Accessibility](./proposal.md#accessibility), [html-aam-entries.md](./html-aam-entries.md), [risks-and-mitigations.md](./risks-and-mitigations.md), and [authoring-guidance.md](./authoring-guidance.md).
+**Accessibility.** The default accessibility behavior of both elements follows existing render-tree and mapping precedent. `<ai>` is excluded from the accessibility tree by `display: none` and structural exclusion (CORE-AAM 1.2 §3.3, ARIA 1.3 §4.4.2). `<noai>` parses normally; its children are exposed to assistive technology unchanged. HTML-AAM entries for both elements follow the `<script>`/`<style>`/`<template>`/`<noscript>` precedent (no corresponding role, not mapped). The primary surfacing path for AT users is a user-agent "Read Summary" affordance. It uses `getAgentReadableView` on the subtree it targets, the same method other callers use, scoped like `querySelectorAll` and `innerHTML`. The subtree defaults to the document, and the view includes every `<ai>` element in that subtree. The pattern is parallel to Safari Reader and Firefox Reader View, with the structural improvement that the underlying view is deterministic rather than heuristic. Author-controlled surfacing via `aria-details` (per ARIA 1.3 §5.2.7.3) is permitted but documented as a secondary pattern given uneven AT support. The proposal does not claim cognitive accessibility as a primary use case; the plain-language-summary case is deferred to a future companion proposal coordinated with WAI-Adapt. WCAG 2.2 conformance, the full risk enumeration (cloaking, withholding of AT-essential content, prompt-injection targeting AT users), HTML-AAM entry shapes, and authoring guidance are documented in [proposal.md §Accessibility](./proposal.md#accessibility), [html-aam-entries.md](./html-aam-entries.md), [risks-and-mitigations.md](./risks-and-mitigations.md), and [authoring-guidance.md](./authoring-guidance.md).
 
 **Internationalization.** Contents are CommonMark Markdown; language and direction inherit from the document or can be declared via `lang` and `dir` attributes on the elements. Markdown's existing handling of bidirectional text and non-Latin scripts applies unchanged.
 
