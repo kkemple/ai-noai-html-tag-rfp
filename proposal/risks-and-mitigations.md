@@ -89,5 +89,6 @@ The authoring guidance document ([authoring-guidance.md](./authoring-guidance.md
 - Wrapping primary navigation or other wayfinding in `<noai>` (allowed by the element; discouraged because agent-mediated users lose a way through the page).
 - Using `<ai>` as a confidentiality mechanism (queryable via the DOM by anyone; not confidential).
 - Allowing drift between `<ai>` and visible content over time.
+- Placing interaction-specific rules only in a site-level file such as `/llms.txt` or `auth.md`, or far from the interaction in the page. The agent-readable view emits each `<ai>` block where it was authored, so that distance is what the agent reads.
 - Embedding personally-identifiable information in `<ai>` not present in visible content (regulatory exposure under GDPR / CCPA; see Risk 7).
 - Inconsistency between `<ai>` content and visible content even with positive authorial intent.

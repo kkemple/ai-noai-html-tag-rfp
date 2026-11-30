@@ -71,7 +71,7 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 
 This proposal is complementary to existing AAIF infrastructure:
 
-- **AGENTS.md** provides site-level agent orientation. `<ai>` and `<noai>` provide element-level agent contracts within individual pages. The two operate at different granularities and reinforce each other.
+- **AGENTS.md** provides site-level agent orientation. `<ai>` and `<noai>` provide element-level agent contracts within individual pages, and the agent-readable view keeps each `<ai>` block next to the content it governs. The two operate at different granularities and reinforce each other.
 - **MCP** defines tool interfaces for agent capabilities. `<ai>` defines the content contract between the web document and the agent. MCP tools that read web pages benefit directly from a standardized agent-readable view.
 - **Agent frameworks (goose, etc.)** consume web content through scraping and heuristic extraction. A native agent-readable surface reduces extraction error, context waste, and drift for every agent that reads the web.
 
