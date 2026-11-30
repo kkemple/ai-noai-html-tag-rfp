@@ -2,7 +2,7 @@
 
 ## Documentation Sites
 
-A developer asks an agent to integrate against an API whose documentation has version-specific warnings, required scopes, and deprecated examples on the same page. Today those rules often live in `/llms.txt`, a separate Markdown endpoint, or hidden MDX blocks that drift from the rendered documentation. `<ai>` lets the documentation author place generation rules directly beside the affected endpoint or code example, while `<noai>` lets the author exclude feedback widgets and unrelated examples from the agent-readable view.
+A developer asks an agent to integrate against an API whose documentation has version-specific warnings, required scopes, and deprecated examples on the same page. Today those rules often live in `/llms.txt`, a separate Markdown endpoint, or hidden MDX blocks that drift from the rendered documentation and sit far from the example they govern. `<ai>` lets the documentation author place generation rules directly beside the affected endpoint or code example, and the agent-readable view emits them there. `<noai>` lets the author exclude feedback widgets and unrelated examples from that same walk.
 
 ## Publishers and News Organizations
 
@@ -14,7 +14,7 @@ An artist wants captions, alt text, exhibition dates, and contact information to
 
 ## E-commerce Product Detail Pages
 
-A product page contains specifications, price, availability, recommendations, A/B-tested copy, and session-specific promotions. Schema.org can describe the product, but it does not carry agent-facing directives such as whether to mention a current promotion or how to summarize compatibility constraints. `<ai>` can provide local generation guidance for the product decision, and `<noai>` can exclude dynamic recommendation widgets and personalization modules that should not enter the agent-readable view.
+A product page contains specifications, price, availability, recommendations, A/B-tested copy, and session-specific promotions. Schema.org can describe the product, but it does not carry agent-facing directives such as whether to mention a current promotion or how to summarize compatibility constraints. `<ai>` can provide local generation guidance for the product decision, emitted beside that decision, and `<noai>` can exclude dynamic recommendation widgets and personalization modules from the same walk.
 
 ## Internal Enterprise Applications
 
@@ -22,11 +22,11 @@ An internal assistant reads a procurement, HR, incident-management, or admin wor
 
 ## Authentication and Human-Gated Workflows
 
-A workflow reaches a login form, registration step, OAuth consent screen, passwordless email step, or CAPTCHA. The correct behavior may be to use a native API, open an OAuth flow with specific scopes, request human action, or stop. Root-level files such as `auth.md`, `AGENTS.md`, and `/llms.txt` can describe that policy, but the agent may encounter the boundary thousands of tokens after reading the file. A co-located `<ai>` block keeps the authentication instruction at the point of use, and a surrounding `<noai>` block can prevent the CAPTCHA widget or security chrome from being treated as task content.
+A workflow reaches a login form, registration step, OAuth consent screen, passwordless email step, or CAPTCHA. The correct behavior may be to use a native API, open an OAuth flow with specific scopes, request human action, or stop. Root-level files such as `auth.md`, `AGENTS.md`, and `/llms.txt` can describe that policy, but the agent may encounter the boundary thousands of tokens after reading the file. A co-located `<ai>` block keeps the authentication instruction at the point of use. The view emits that block where it was authored, so the instruction stays next to the boundary in the text the agent reads. A surrounding `<noai>` block can prevent the CAPTCHA widget or security chrome from being treated as task content.
 
 ## Forms and Constrained Submissions
 
-A support-ticket form, quote request, configuration manifest, or onboarding screen imposes structural constraints through HTML attributes and server validation, but the author also needs experiential constraints: summary length, tone, density, required context, and clarification behavior. Native form attributes determine validity; a neighboring `<ai>` block determines fitness. The agent can check both before submitting, revise its output locally, or ask the user for missing information before interacting with the form.
+A support-ticket form, quote request, configuration manifest, or onboarding screen imposes structural constraints through HTML attributes and server validation, but the author also needs experiential constraints: summary length, tone, density, required context, and clarification behavior. Native form attributes determine validity; a neighboring `<ai>` block determines fitness. The agent-readable view emits that block beside the form, where it was authored. The agent can check both before submitting, revise its output locally, or ask the user for missing information before interacting with the form.
 
 ```html
 <section id="support-ticket-intake">
@@ -59,13 +59,15 @@ A support-ticket form, quote request, configuration manifest, or onboarding scre
 </section>
 ```
 
+The view of this section emits the instructions immediately before the form fields. The banner, CAPTCHA, and submit button are skipped. Navigation stays in the view. The same output is in the [specification draft](./proposal.md#examples).
+
 ## Accessibility Integrations
 
-A user-agent or assistive-technology integration can show a "Read Summary" view for a dense page. The view is the agent-readable view of the subtree the affordance targets, including every `<ai>` element in that subtree. Current workarounds require separate accessible versions, heuristic reader modes, or ARIA attributes that were not designed to carry summary-level content. An `aria-details` link can still point at one human-readable `<ai>` block. That link is separate from Read Summary.
+A user-agent or assistive-technology integration can show a "Read Summary" view for a dense page. Read Summary uses the in-place agent-readable view of the subtree the affordance targets. The walk emits every `<ai>` element it reaches where that element was authored. Current workarounds require separate accessible versions, heuristic reader modes, or ARIA attributes that were not designed to carry summary-level content. An `aria-details` link can still point at one human-readable `<ai>` block. That link is separate from Read Summary.
 
 ## Developer Tooling and IDE Integration
 
-An IDE or code-aware agent reads a documentation page while generating code. Without a native primitive, the tool scrapes the full page, guesses which code block is current, and carries boilerplate into context. With `<ai>`, the IDE can prefer the local generation rules and version notes, while still falling back to visible content outside `<noai>`.
+An IDE or code-aware agent reads a documentation page while generating code. Without a native primitive, the tool scrapes the full page, guesses which code block is current, and carries boilerplate into context. With `<ai>`, the IDE can prefer the local generation rules and version notes, which the view emits where the author placed them, while still falling back to visible content outside `<noai>`.
 
 ## Search and Indexing
 
@@ -73,4 +75,4 @@ Search engines and AI-assisted answer surfaces can use `<ai>` content as a clean
 
 ## Multi-Modal Content
 
-A page contains a canvas visualization, 3D scene, embedded video player, or interactive diagram that does not translate into text without specialized analysis. Agents currently spend context trying to denoise the rendered object or hallucinate descriptions from surrounding prose. `<noai>` lets the author exclude the object from the agent-readable view, and `<ai>` can provide a textual description or operation summary when the author wants one.
+A page contains a canvas visualization, 3D scene, embedded video player, or interactive diagram that does not translate into text without specialized analysis. Agents currently spend context trying to denoise the rendered object or hallucinate descriptions from surrounding prose. `<noai>` lets the author exclude the object from the agent-readable view, and `<ai>` can provide a textual description or operation summary, emitted where the author placed it.

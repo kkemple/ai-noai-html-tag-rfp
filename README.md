@@ -12,7 +12,7 @@ A proposal for two paired HTML elements that give authors a complete contract wi
 
 Every documentation site, publisher, and enterprise application is now routing around the same missing primitive: the web has no native way for an author to declare which content is meant for an agent to read and which is not. The workarounds — `/llms.txt`, twin Markdown endpoints, AI-specific subdomains, CSS hiding, `data-*` attribute conventions — all fail by drift, by context distance, by accessibility corruption, or by absence of element-level consent.
 
-`<ai>` and `<noai>` move the agent-readable contract into the canonical HTML source, next to the content or interaction it governs. One document, one source of truth, two consumers served.
+`<ai>` and `<noai>` move the agent-readable contract into the canonical HTML source, next to the content or interaction it governs. The agent-readable view emits each `<ai>` block at that same point, interleaved with the extracted content, so a rule stays next to the content it governs in the text an agent reads. That adjacency is what `/llms.txt` and `auth.md` lose to drift and distance. One document, one source of truth, two consumers served.
 
 ## Documents
 
@@ -45,7 +45,7 @@ Every documentation site, publisher, and enterprise application is now routing a
 
 This proposal is complementary to existing agentic-ecosystem projects:
 
-- **AGENTS.md** provides site-level agent orientation. `<ai>` and `<noai>` provide element-level agent contracts within individual pages. The two operate at different granularities and reinforce each other.
+- **AGENTS.md** provides site-level agent orientation. `<ai>` and `<noai>` provide element-level agent contracts within individual pages, and the agent-readable view keeps each `<ai>` block next to the content it governs. The two operate at different granularities and reinforce each other.
 - **MCP** defines tool interfaces for agent capabilities. `<ai>` defines the content contract between the web document and the agent. MCP tools that read web pages benefit directly from a standardized agent-readable view.
 - **Agent frameworks** consume web content through scraping and heuristic extraction. A native agent-readable surface reduces extraction error, context waste, and drift for every agent that reads the web.
 

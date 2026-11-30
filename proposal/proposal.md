@@ -8,7 +8,7 @@ Since mid-2025, documentation sites have routinely shipped a second, agent-reada
 
 `<ai>` and `<noai>` are a pair, in the same shape as `<script>` and `<noscript>`. The narrative for the pair and the three-tier contract is in the explainer: [Proposed Solution](./explainer.md#proposed-solution).
 
-- `<ai>` is metadata content and does not produce flow content. Its contents are raw text (CommonMark Markdown), excluded from the render tree, and included in the agent-readable view.
+- `<ai>` is metadata content and does not produce flow content. Its contents are raw text (CommonMark Markdown), excluded from the render tree, and emitted in the agent-readable view where the element was authored.
 - `<noai>` is a flow-content container. Its contents render normally and are excluded from the agent-readable view.
 - Outside both, content is neutral: best-effort extraction, as today.
 
@@ -18,7 +18,7 @@ Agents executing workflows routinely encounter human-centric security boundaries
 
 Domain-level parallel protocols — `auth.md`, `AGENTS.md`, `/llms.txt`, AI-specific documentation endpoints — put that instruction far from the interaction target. The agent often loads the root-level file at the beginning of a long workflow, then traverses pages, parses DOMs, calls tools, runs planning loops, and interacts with the user before it reaches the relevant form. The greater the token distance between the instruction and the required interaction, the more likely the model is to lose the specific constraint: an OAuth scope, a callback URL rule, an instruction not to automate a CAPTCHA, or the requirement to switch from DOM interaction to a native API.
 
-The failure is not only editorial drift. It is context distance. The web platform should not require a new Markdown file for every sub-domain of agent interaction when the consuming architecture works best with local constraints. Element-level primitives solve the placement problem by co-locating the directive with the UX it governs. The agent processes the instruction when the barrier enters its working context, rather than depending on a remembered root-level rule from an earlier phase of the workflow.
+The failure is editorial drift and context distance. The web platform should not require a new Markdown file for every sub-domain of agent interaction when the consuming architecture works best with local constraints. Element-level primitives solve the placement problem by co-locating the directive with the UX it governs. The agent-readable view emits that directive where it was authored, interleaved with the extracted content around it. The agent reads the instruction beside the barrier, in the same passage of text.
 
 ## Why an Element, and Not an Attribute
 
@@ -36,11 +36,11 @@ The `<noai>` partner reinforces the element shape: an attribute could mark a sin
 
 Any consumer of a parsed document uses the same surface. The narrative is in the explainer: [The Programmatic Surface](./explainer.md#the-programmatic-surface).
 
-**Construction algorithm.** The HTML specification defines a deterministic algorithm for the agent-readable view of a DOM subtree. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The algorithm excludes every `<noai>` subtree, emits the raw-text content of every `<ai>` element in document order, applies specified extraction rules over the remaining content, normalizes whitespace, and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
+**Construction algorithm.** `getAgentReadableView` does one walk of the scoped subtree in document order. On an element the scope is that element's subtree; on `Document` the scope is the document. Scoping matches `querySelectorAll` and `innerHTML`. The walk skips every `<noai>` subtree. It emits every `<ai>` element it reaches, as that element's raw `textContent`, exactly where the element was authored, interleaved with the extracted remaining content. The walk normalizes whitespace and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
 
-**`getAgentReadableView`.** A method on `Element` and `Document`. It runs the construction algorithm on a DOM subtree and returns the agent-readable view as a Markdown string. Scoping works like `querySelectorAll` and `innerHTML`: the subtree defaults to the document root, and the result includes every `<ai>` element in that subtree. `<noai>` exclusion and extraction of the remaining content are part of the same method. Normative IDL is not written yet. See [Open questions](./explainer.md#open-questions). Available in any context that holds a parsed document.
+**`getAgentReadableView`.** A method on `Element` and `Document`. It runs the construction algorithm and returns the Markdown string. That string is the in-place walk: each `<ai>` block appears where the author wrote it, among the extracted content around it. Normative IDL is not written yet. See [Open questions](./explainer.md#open-questions). Available in any context that holds a parsed document.
 
-**Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`. Where each `<ai>` block is placed relative to extracted content is unspecified. That placement is an open question in the explainer: [Open questions](./explainer.md#open-questions).
+**Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`, and the walk emits that text at the element's position. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`.
 
 **CSS pseudo-classes.** `:agent-readable` matches elements that are not within a `<noai>` ancestor subtree. `:agent-excluded` matches elements within a `<noai>` subtree.
 
@@ -99,7 +99,22 @@ A form-centered example shows the validity and fitness split explicitly:
 </section>
 ```
 
-The form attributes define what the submitted payload must structurally satisfy. The `<ai>` block defines how the agent should shape the summary before submission and when it should stop to request clarification. The `<noai>` regions remove portal chrome and CAPTCHA implementation details from the agent-readable view while leaving the rendered human interface intact.
+The form attributes define what the submitted payload must structurally satisfy. The `<ai>` block defines how the agent should shape the summary before submission and when it should stop to request clarification. The agent-readable view of this section emits that block immediately before the form fields. The `<noai>` regions are absent from the view. Navigation remains. The rendered human interface is unchanged.
+
+```markdown
+...customer portal navigation...
+
+## Agent Instructions: Support Ticket Generation
+When filing a ticket on behalf of the user, satisfy these experiential constraints:
+- Density: Summarize the core issue in exactly three bullet points.
+- Tone: Objective and technical. Remove user emotion from the summary.
+- Context: Append the user's current OS and browser version to the `description` payload.
+- Self-correction: If the user request is too vague to form three bullets, ask the user for clarification before interacting with this form.
+
+Issue Title
+
+Detailed Description
+```
 
 ## Authorial Consent and the Protection Question
 
@@ -117,7 +132,7 @@ An author may associate an `<ai>` block with a visible element via `aria-details
 
 ### User-Agent "Read Summary" Affordance
 
-The primary surfacing path is a user-agent affordance — a browser-level "Read Summary" entry point. It calls `getAgentReadableView` on the subtree it targets. Scoping is the same as for any other caller: like `querySelectorAll` and `innerHTML`, the subtree defaults to the document root, and the view includes every `<ai>` element in that subtree. The temporary view is in the accessibility tree at the time of invocation, so any conformant assistive technology consuming the platform accessibility API exposes the summary without requiring vendor-specific implementation. The pattern parallels existing browser Reader Mode features (Safari Reader, Firefox Reader View, Edge Immersive Reader, Chrome Reading Mode), with one structural improvement: `getAgentReadableView` is deterministic, while Reader Mode is heuristic. The user agent is responsible for entering and leaving the summary view, announcing boundaries, and providing a return path to the full document.
+The primary surfacing path is a user-agent affordance — a browser-level "Read Summary" entry point. It calls `getAgentReadableView` on the subtree it targets and shows that same in-place output. Scoping is the same as for any other caller: like `querySelectorAll` and `innerHTML`, the subtree defaults to the document root. The view emits every `<ai>` element the walk reaches where it was authored, interleaved with the extracted content. The temporary view is in the accessibility tree at the time of invocation, so any conformant assistive technology consuming the platform accessibility API exposes the summary without requiring vendor-specific implementation. The pattern parallels existing browser Reader Mode features (Safari Reader, Firefox Reader View, Edge Immersive Reader, Chrome Reading Mode), with one structural improvement: `getAgentReadableView` is deterministic, while Reader Mode is heuristic. The user agent is responsible for entering and leaving the summary view, announcing boundaries, and providing a return path to the full document.
 
 ### WCAG 2.2 Conformance
 
@@ -143,4 +158,4 @@ Implementation requires coordinated updates to: HTML Living Standard (element de
 
 ## What the Pair Enables
 
-A complete agent-readable view of any document, constructible by the consuming agent without scraping, without denoising, without a parallel endpoint, and without overriding the author's stated intent. The author writes one document. The browser renders it for humans. The agent constructs its view from the same source, honoring the contract the author declared inline.
+A complete agent-readable view of any document, constructible by the consuming agent without scraping, without denoising, without a parallel endpoint, and without overriding the author's stated intent. The author writes one document. The browser renders it for humans. The agent constructs its view from the same source by one in-place walk: each `<ai>` block is emitted where it was authored, and each `<noai>` subtree is skipped.

@@ -36,7 +36,7 @@ Wrapping primary navigation or other wayfinding in `<noai>` is allowed. It is di
 
 ## Plain Language for AT-Surfaced Content
 
-Read Summary shows the agent-readable view of the subtree it targets. That is the same view `getAgentReadableView` returns for that subtree, including every `<ai>` element in it. The subtree defaults to the document, the same way `querySelectorAll` and `innerHTML` default to the document. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary.
+Read Summary shows the agent-readable view of the subtree it targets. That is the same in-place output `getAgentReadableView` returns for that subtree: one walk that skips every `<noai>` subtree and emits every `<ai>` element it reaches where that element was authored. The subtree defaults to the document, the same way `querySelectorAll` and `innerHTML` default to the document. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary.
 
 When an author expects people to read an `<ai>` block, that block should read as prose:
 
@@ -45,7 +45,7 @@ When an author expects people to read an `<ai>` block, that block should read as
 - Plain language at or below the lower-secondary education reading level (per WCAG 3.1.5 guidance).
 - Faithful to the visible page (per *Faithful Representation*, above).
 
-Separate `<ai>` blocks are useful when one block is a human-readable summary and another is agent instructions. `aria-details` can point at the summary. Read Summary still includes every `<ai>` element in the subtree it targets.
+Separate `<ai>` blocks are useful when one block is a human-readable summary and another is agent instructions. `aria-details` can point at the summary. The view emits each block where it was authored, so in the markup below the summary appears before the directives. Read Summary uses that same output, including the agent-instruction block.
 
 This markup shows an `aria-details` link to the summary block. `id`, `class`, `lang`, and `dir` are global attributes the [Naming and Identification](#naming-and-identification) section allows on `<ai>`.
 
@@ -66,11 +66,11 @@ This markup shows an `aria-details` link to the summary block. `id`, `class`, `l
 
 ## Co-location and Context Distance
 
-`<ai>` content lives in the same source file as the visible content it supplements. The contract's primary advantage over `/llms.txt` and similar parallel-endpoint workarounds is the reduction of both production drift and context distance. Authors should keep `<ai>` content consistent with the visible content it supplements.
+`<ai>` content lives in the same source file as the visible content it supplements. The contract's primary advantage over `/llms.txt`, `auth.md`, and similar separate-file workarounds is the reduction of both production drift and context distance. Drift is a stale rule. Context distance is a rule that sits far from the content it governs, as those root-level files do. Authors should keep `<ai>` content consistent with the visible content it supplements.
 
-Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. Local placement lets the consuming agent encounter the rule at the moment it needs the rule.
+Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. The agent-readable view emits each block where it was authored, interleaved with the extracted content around it. The author's placement is what the agent sees.
 
-This markup places the `<ai>` block in the same section as the form. The numeric limits stay on the control.
+This markup places the `<ai>` block in the same section as the form. The numeric limits stay on the control. The view of this section emits the seat-count sentence after the field, where the `<ai>` element was authored.
 
 ```html
 <section>
@@ -101,7 +101,7 @@ When an interaction can fail because user input is underspecified, state the sel
 
 ## `<ai>` is Not Confidential
 
-`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and it is included in `getAgentReadableView` for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
+`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and `getAgentReadableView` emits it where it was authored for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
 
 If content must not be exposed to agents, place it in `<noai>` (which excludes it from the agent-readable view but renders normally to humans) or omit it from the document entirely.
 
@@ -135,7 +135,7 @@ The following anti-patterns appear in [risks-and-mitigations.md](./risks-and-mit
 - Wrapping primary navigation or other wayfinding in `<noai>`. The element allows it. It harms agent-mediated users, who lose a way through the page. See [risks-and-mitigations.md](./risks-and-mitigations.md) §2.
 - Using `<ai>` as a confidentiality mechanism. `<ai>` is queryable by anyone; it is not confidential.
 - Allowing drift between `<ai>` and visible content over time. Author processes must treat the two as a single editorial unit.
-- Placing interaction-specific rules only in a site-level file when the governed interaction appears deeper in the document or workflow.
+- Placing interaction-specific rules only in a site-level file, or far from the interaction in the page. The view emits each `<ai>` block where it was authored, so that distance is what the agent reads.
 - Embedding personally-identifiable information in `<ai>` not present in visible content. Regulatory exposure under GDPR / CCPA.
 - Inconsistency between `<ai>` content and visible content even with positive authorial intent.
 - Using `<ai>` instructions to manipulate an agent into harming the user. Instructions are legitimate page content. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not grant elevated privilege.

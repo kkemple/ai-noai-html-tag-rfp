@@ -36,11 +36,11 @@ Schema.org describes what content *is*: a Product, an Article, a Person, or an E
 
 ## Why not just standardize `/llms.txt`?
 
-A separate file drifts from the source of truth, fragments analytics and indexing, and provides no opt-out mechanism. It also has the wrong placement for long-running workflows. The agent may read `/llms.txt` at the beginning of a session, then reach the relevant form, OAuth screen, or content boundary much later after the instruction has moved far away in context. The whole point of the proposal is to bring the agent-readable surface back into the canonical document at the element it governs.
+A separate file drifts from the source of truth, fragments analytics and indexing, and provides no opt-out mechanism. It also has the wrong placement for long-running workflows. The agent may read `/llms.txt` at the beginning of a session, then reach the relevant form, OAuth screen, or content boundary much later after the instruction has moved far away in context. The proposal puts the agent-readable surface back in the canonical document, at the element it governs. The view emits that element's text where the author placed it, so the rule stays next to the content it governs.
 
 ## Why not use `auth.md`, `AGENTS.md`, or another root-level protocol for agent workflows?
 
-Root-level protocols are useful for broad orientation, but they do not solve element-level execution. Authentication, registration, CAPTCHA handoff, and constrained form submission happen at specific boundaries inside a page or workflow. Instructions about those boundaries lose reliability when they are stored in a site-level file and consumed long before the boundary appears. `<ai>` is local: the instruction sits beside the login form, OAuth flow, or submission target, so the agent receives the rule when it is making the decision.
+Root-level protocols are useful for broad orientation, but they do not solve element-level execution. Authentication, registration, CAPTCHA handoff, and constrained form submission happen at specific boundaries inside a page or workflow. Instructions about those boundaries lose reliability when they are stored in a site-level file and consumed long before the boundary appears. `<ai>` is local: the instruction sits beside the login form, OAuth flow, or submission target. The agent-readable view emits the block at that position, so the author's placement is what the agent sees when it makes the decision.
 
 ## Is this just an AI-industry feature?
 
@@ -52,7 +52,7 @@ No. WEI was an attestation feature that gave servers a signal about the client e
 
 ## How does an agent actually construct the agent-readable view?
 
-The HTML specification defines a deterministic algorithm over a DOM subtree. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The algorithm excludes every `<noai>` subtree inside that root, emits the raw-text content of every `<ai>` element there in document order, applies specified extraction rules over the remaining content, and normalizes whitespace. `getAgentReadableView`, on `Element` and `Document`, returns that view as a Markdown string. `<ai>` and `<noai>` use `HTMLElement`. Raw text of an `<ai>` element is `textContent`. Callers find elements with existing selectors, such as `querySelectorAll('ai')`. Normative IDL is not written yet. A user-agent "Read Summary" affordance uses the same method on the subtree it targets, including every `<ai>` element in that subtree. Implementations outside the browser run the same specified algorithm against a parsed document representation.
+`getAgentReadableView`, on `Element` and `Document`, does one walk of a DOM subtree in document order and returns Markdown. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The walk skips every `<noai>` subtree. It emits every `<ai>` element it reaches, as that element's raw `textContent`, exactly where the element was authored, interleaved with the extracted remaining content. Whitespace is normalized. The author's placement is what the agent sees. `<ai>` and `<noai>` use `HTMLElement`. Callers find elements with existing selectors, such as `querySelectorAll('ai')`. Normative IDL is not written yet. Read Summary uses that same in-place output for the subtree it targets. Implementations outside the browser run the same walk against a parsed document representation.
 
 ## Does `<ai>` replace form validation or server-side schemas?
 
