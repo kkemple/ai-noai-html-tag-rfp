@@ -19,7 +19,7 @@ Every documentation site, publisher, and enterprise application is now routing a
 ### Proposal
 
 - [explainer.md](./proposal/explainer.md) — TAG-shaped explainer. Canonical proposal document.
-- [proposal.md](./proposal/proposal.md) — Engineering-facing specification draft. Normative IDL, numbered algorithms, and conformance classes are not written yet.
+- [proposal.md](./proposal/proposal.md) — Engineering-facing specification draft, including the IDL, the construction algorithm, and the conformance classes.
 
 ### Design Rationale
 

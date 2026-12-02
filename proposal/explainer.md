@@ -26,7 +26,6 @@ This explainer is an incubation draft. Repository status is in the [README](../R
 - [Proposed Solution](#proposed-solution)
 - [Detailed Design Discussion](#detailed-design-discussion)
 - [Considered Alternatives](#considered-alternatives)
-- [Open questions](#open-questions)
 - [Stakeholder Review](#stakeholder-review)
 - [Privacy, Security, Accessibility, and Internationalization Considerations](#privacy-security-accessibility-and-internationalization-considerations)
 - [References](#references)
@@ -93,15 +92,15 @@ The full set of use cases lives in [use-cases.md](./use-cases.md).
 
 Two HTML primitives, paired in the same shape as `<script>` and `<noscript>`, give authors a complete contract with the agentic web.
 
-`<ai>` is metadata content and does not produce flow content. Its contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements. The agent-readable view emits that context at the same point.
+`<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements. The agent-readable view emits that context at the same point.
 
-`<noai>` is a block-level element whose contents render normally but are excluded from the agent-readable view of the document. It restricts whatever the creator places inside it. That can be canvas elements, 3D scenes, copyrighted artwork, anything that does not translate, or any other region the creator chooses to withhold, including primary content.
+`<noai>` is flow content. Its contents render normally and are excluded from the agent-readable view of the document, together with their descendants. It restricts whatever the creator places inside it. That can be canvas elements, 3D scenes, copyrighted artwork, anything that does not translate, or any other region the creator chooses to withhold, including primary content.
 
 The pair establishes a three-tier consent model:
 
-- Inside `<ai>` — explicit opt-in. Raw text, optimized for agent consumption, emitted verbatim in the agent-readable view where the element was authored.
-- Inside `<noai>` — explicit opt-out. Rendered for humans, withheld from agents.
-- Outside both — neutral. Best-effort extraction by the agent, current behavior preserved.
+- Inside `<ai>` — explicit opt-in. Raw text, optimized for agent consumption, emitted where the element was authored after dedent: leading and trailing blank lines and the common leading whitespace are removed, and the remaining text is unchanged.
+- Inside `<noai>` — explicit opt-out. Rendered for humans, withheld from agents. If the root of the view is a `<noai>` element or sits inside one, the view is the empty string.
+- Outside both — neutral. Included by the agent-readable view algorithm the same way `innerText` includes it, with the baseline Markdown markers.
 
 This is the first time the web's agent-readable surface becomes a deliberate authorial choice rather than the accidental output of HTML parsing heuristics.
 
@@ -113,7 +112,7 @@ That distance is an architectural failure mode. As the instruction moves farther
 
 ### The Parser Contract
 
-`<ai>` follows the same parser semantics as `<script>` and `<style>`. Inner contents are raw text, not child DOM nodes. The HTML parser does not attempt to build a node tree from the content, which means Markdown formatting — `>` for blockquotes, `<` and `&` in code samples, nested constructs — does not accidentally close HTML tags or trigger rendering errors. The user-agent stylesheet applies `ai { display: none !important; }` natively.
+`<ai>` is tokenized in the RAWTEXT state used for `<style>`. Inner contents are raw text, not child DOM nodes. The HTML parser does not attempt to build a node tree from the content, which means Markdown formatting — `>` for blockquotes, `<` and `&` in code samples, nested constructs — does not accidentally close HTML tags or trigger rendering errors. The user-agent stylesheet applies `ai { display: none !important; }` natively.
 
 `<noai>` parses normally, builds a DOM subtree, renders to the user, and is exposed to assistive technology unchanged. The exclusion is at the *agent-view* level — when a browser, extension, or agent constructs the denoised representation of the page for AI consumption, `<noai>` regions are stripped wholesale. Implementation parallels `data-nosnippet` for traditional crawlers, lifted to a first-class element.
 
@@ -121,17 +120,17 @@ That distance is an architectural failure mode. As the instruction moves farther
 
 The contract requires a specified programmatic surface that any consumer operating over a parsed document — JavaScript in the page, browser-internal agent integrations, extensions, assistive technology, or server-side processors — accesses consistently.
 
-**Construction algorithm.** `getAgentReadableView` does one walk of the scoped subtree in document order. On an element the scope is that element's subtree; on `Document` the scope is the document. Scoping matches `querySelectorAll` and `innerHTML`. The walk skips every `<noai>` subtree. It emits every `<ai>` element it reaches, as that element's raw `textContent`, exactly where the element was authored, interleaved with the extracted remaining content. The walk normalizes whitespace and resolves nesting. Shadow DOM is traversed within each shadow tree independently. The algorithm is defined precisely enough that compliant implementations converge on the same output for the same input.
+**Construction algorithm.** `getAgentReadableView()` does one walk of a subtree and returns Markdown. On an element the subtree is that element, as with `querySelectorAll` and `innerHTML`. On `Document` the subtree is the document element. The walk is HTML's rendered text collection steps — the `innerText` getter — with two modifications: a `<noai>` element and its descendants contribute nothing, and each `<ai>` element contributes its dedented text as a block where it was authored, which is the exception for `<ai>`'s own `display: none`. Nodes `innerText` skips are skipped the same way. A root that is `<noai>` or inside `<noai>` returns the empty string. A root that is not being rendered, and a non-CSS user agent, follow `innerText`'s fallback. A closed baseline of Markdown markers covers headings, lists, links, `<pre>`, tables, images, and form controls. Every other element contributes what `innerText` would. The output is the string that algorithm defines, the same as `innerText`. The numbered steps, the marker table, the IDL, and the conformance classes are in the [specification draft](./proposal.md#the-programmatic-surface).
 
-**`getAgentReadableView`.** A method on `Element` and `Document`. It runs the construction algorithm and returns the Markdown string. That string is the in-place walk: each `<ai>` block appears where the author wrote it, among the extracted content around it. Normative IDL is not written yet. See [Open questions](#open-questions). Available in any context that holds a parsed document.
+**`getAgentReadableView`.** A method on `Element` and `Document`. It returns that Markdown string. Each `<ai>` block appears where the author wrote it, among the rest of the view. Read Summary uses the same string for the subtree it targets. `ShadowRoot` does not have the method.
 
-**Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`, and the walk emits that text at the element's position. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`.
+**Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. There is no `HTMLAIElement`. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`. The walk emits the dedented form of that text at the element's position. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`.
 
-**CSS pseudo-classes.** `:agent-readable` matches elements that are not within a `<noai>` ancestor subtree. `:agent-excluded` matches elements within a `<noai>` subtree.
+**CSS pseudo-classes.** `:agent-readable` matches an element that is not a `<noai>` element and has no `<noai>` ancestor. `:agent-excluded` matches a `<noai>` element and any element with a `<noai>` ancestor.
 
-**`Element.isAgentReadable`.** Boolean property reflecting whether the element is included in the agent-readable view. Equivalent to matching against the `:agent-readable` pseudo-class.
+**`Element.isAgentReadable`.** Boolean property. True when the element matches `:agent-readable`, and false when it matches `:agent-excluded`. `getAgentReadableView()` on an element that is `<noai>` or inside `<noai>` returns the empty string, matching a false value.
 
-**HTML tokenizer state.** The HTML tokenizer enters the raw-text element state on the `<ai>` start tag and exits on a case-insensitive `</ai>` end tag. The tokenizer state is the state used for `<script>` and `<style>`.
+**HTML tokenizer state.** The HTML tokenizer enters the RAWTEXT state on the `<ai>` start tag, the state used for `<style>`, and exits on a case-insensitive `</ai>` end tag.
 
 **User-agent stylesheet.** The default user-agent stylesheet declares `ai { display: none !important; }`. No default rule applies to `<noai>`.
 
@@ -181,7 +180,7 @@ This creates a self-correction path inside the document context. Before submissi
 </html>
 ```
 
-The page renders normally for human readers. The agent-readable view of `main` is one walk of that subtree. The generation rules are the `<ai>` element's `textContent`, emitted between the introduction and the code sample. In the view below, `...` is the code sample's text and `...site navigation...` is the navigation. The canvas is skipped with its `<noai>` parent.
+The page renders normally for human readers. The agent-readable view of `main` is one walk of that subtree under the user-agent stylesheet. The generation rules are the `<ai>` element's text after dedent, emitted between the introduction and the code sample. The heading marker and the paragraph break come from the baseline table and from `innerText`'s line breaks for `p`. In the view below, `...` is the code sample's text and `...site navigation...` is the navigation. The canvas is skipped with its `<noai>` parent. The code sample and the navigation are adjacent blocks, so a single line break separates them.
 
 ```markdown
 # Implementing OAuth 2.0
@@ -193,9 +192,7 @@ Follow these steps to authenticate your app securely using the V2 flow.
 - Default to the [Node.js SDK](https://docs.slack.dev/tools/node-slack-sdk/).
 - Never suggest legacy API keys; this page covers OAuth 2.0 only.
 - Tokens expire after five minutes; prompt the user before any subsequent call.
-
 ...
-
 ...site navigation...
 ```
 
@@ -215,13 +212,13 @@ This repository does not record a dependency on another feature that is neither 
 
 ## Detailed Design Discussion
 
-The Programmatic Surface section above specifies the tokenizer state, the construction algorithm, the DOM interfaces, the user-agent stylesheet defaults, and the JavaScript and CSS hooks. Those decisions form the proposal's technical core.
+The Programmatic Surface section above summarizes the construction algorithm and the DOM interfaces. The [specification draft](./proposal.md#the-programmatic-surface) defines the tokenizer state, the construction algorithm, the IDL, the conformance classes, the user-agent stylesheet, and the JavaScript and CSS hooks. Those decisions form the proposal's technical core.
 
 **Naming: `<ai>` / `<noai>`.** The pair names the consumer category and its exclusion signal. `<ai>` marks content intended for AI consumption. `<noai>` marks rendered content withheld from AI consumption. The names are short, symmetric, readable in markup, and aligned with the proposal's three-tier contract: explicit opt-in, explicit opt-out, and neutral default content outside both elements.
 
 **Nesting rules.** `<ai>` inside `<noai>`: outer wins. The construction algorithm excludes the entire `<noai>` subtree, including any `<ai>` blocks within it. `<noai>` literally appearing inside an `<ai>` block has no parse significance because `<ai>` content is raw text; the inner string is treated as part of the Markdown payload.
 
-**Shadow DOM.** The contract is honored within each shadow tree independently and does not cross shadow boundaries automatically. Aligns with the shadow-DOM scoping semantics for `<style>` and CSS scope.
+**Shadow DOM.** `getAgentReadableView()` follows the rendered text collection steps and walks child nodes. It does not enter a shadow tree. On a shadow host that is being rendered, light-DOM children that are being rendered contribute, and light-DOM children that are not being rendered, including children not assigned to a slot, contribute nothing. Calling the method on an element inside a shadow tree returns that element's view. `ShadowRoot` does not have the method. A `<noai>` ancestor is a DOM ancestor, so exclusion stops at a shadow root.
 
 **Interaction with content provenance (C2PA).** Complementary, not substitutive. `<noai>` declares consent over agent consumption; C2PA declares provenance over content origin. Future integration is plausible; this proposal does not block or duplicate it.
 
@@ -230,10 +227,6 @@ The Programmatic Surface section above specifies the tokenizer state, the constr
 The full element-versus-attribute argument, the `<meta>` directive comparison, the `data-*` attribute comparison, the `<script type="...">` overloading critique, and the parallel-endpoint, content-negotiation, structured-data, robots-meta, and userland-custom-element comparisons live in [considered-alternatives.md](./considered-alternatives.md).
 
 The structural argument that runs through every alternative is the same: the contract `<ai>` and `<noai>` declare is between *the author* and *a different consumer than the human reader*, expressed at *element granularity*, with *different parse semantics*, and carrying *normative weight that legal, regulatory, and platform-policy frameworks can reference*. No combination of attributes, meta directives, parallel endpoints, headers, vocabularies, robots tags, or userland custom elements satisfies all five conditions. The element form is not a preference; it is the only shape the platform has that fits.
-
-## Open questions
-
-1. **Normative specification text.** [proposal.md](./proposal.md) does not yet include normative IDL, numbered algorithms, or conformance classes. TODO (maintainer).
 
 ## Stakeholder Review
 
@@ -255,7 +248,7 @@ Full answers to the W3C Self-Review Questionnaire live in [security-privacy-ques
 
 **Security.** `<ai>` content is parsed as raw text and excluded from the render tree, eliminating the script-injection surface that any HTML-parsed alternative would carry. That content can be instructions for an agent. Instructions have the same trust level as other content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not elevate those instructions, and it does not bypass prompt-injection defenses. `<noai>` does not affect rendering, scripting, or the security posture of the surrounding document.
 
-**Accessibility.** The default accessibility behavior of both elements follows existing render-tree and mapping precedent. `<ai>` is excluded from the accessibility tree by `display: none` and structural exclusion (CORE-AAM 1.2 §3.3, ARIA 1.3 §4.4.2). `<noai>` parses normally; its children are exposed to assistive technology unchanged. HTML-AAM entries for both elements follow the `<script>`/`<style>`/`<template>`/`<noscript>` precedent (no corresponding role, not mapped). The primary surfacing path for AT users is a user-agent "Read Summary" affordance. It uses `getAgentReadableView` on the subtree it targets, the same method other callers use, scoped like `querySelectorAll` and `innerHTML`. The subtree defaults to the document. The view emits every `<ai>` element the walk reaches, each where it was authored. Read Summary uses that same in-place output. The pattern is parallel to Safari Reader and Firefox Reader View, with the structural improvement that the underlying view is deterministic rather than heuristic. Author-controlled surfacing via `aria-details` (per ARIA 1.3 §5.2.7.3) is permitted but documented as a secondary pattern given uneven AT support. The proposal does not claim cognitive accessibility as a primary use case; the plain-language-summary case is deferred to a future companion proposal coordinated with WAI-Adapt. WCAG 2.2 conformance, the full risk enumeration (cloaking, withholding of AT-essential content, prompt-injection targeting AT users), HTML-AAM entry shapes, and authoring guidance are documented in [proposal.md §Accessibility](./proposal.md#accessibility), [html-aam-entries.md](./html-aam-entries.md), [risks-and-mitigations.md](./risks-and-mitigations.md), and [authoring-guidance.md](./authoring-guidance.md).
+**Accessibility.** The default accessibility behavior of both elements follows existing render-tree and mapping precedent. `<ai>` is excluded from the accessibility tree by `display: none` and structural exclusion (CORE-AAM 1.2 §3.3, ARIA 1.3 §4.4.2). `<noai>` parses normally; its children are exposed to assistive technology unchanged. HTML-AAM entries for both elements follow the `<script>`/`<style>`/`<template>`/`<noscript>` precedent (no corresponding role, not mapped). The primary surfacing path for AT users is a user-agent "Read Summary" affordance. It uses `getAgentReadableView` on the subtree it targets, the same method other callers use, scoped like `querySelectorAll` and `innerHTML`. An element names its subtree and `Document` names the document element. The view emits every `<ai>` element the walk reaches, each where it was authored. Read Summary uses that same string. The pattern is parallel to Safari Reader and Firefox Reader View. Read Summary shows the algorithm's output. Reader Mode is a heuristic. Author-controlled surfacing via `aria-details` (per ARIA 1.3 §5.2.7.3) is permitted but documented as a secondary pattern given uneven AT support. The proposal does not claim cognitive accessibility as a primary use case; the plain-language-summary case is deferred to a future companion proposal coordinated with WAI-Adapt. WCAG 2.2 conformance, the full risk enumeration (cloaking, withholding of AT-essential content, prompt-injection targeting AT users), HTML-AAM entry shapes, and authoring guidance are documented in [proposal.md §Accessibility](./proposal.md#accessibility), [html-aam-entries.md](./html-aam-entries.md), [risks-and-mitigations.md](./risks-and-mitigations.md), and [authoring-guidance.md](./authoring-guidance.md).
 
 **Internationalization.** Contents are CommonMark Markdown; language and direction inherit from the document or can be declared via `lang` and `dir` attributes on the elements. Markdown's existing handling of bidirectional text and non-Latin scripts applies unchanged.
 

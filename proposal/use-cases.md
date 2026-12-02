@@ -59,7 +59,7 @@ A support-ticket form, quote request, configuration manifest, or onboarding scre
 </section>
 ```
 
-The view of this section emits the instructions immediately before the form fields. The banner, CAPTCHA, and submit button are skipped. Navigation stays in the view. The same output is in the [specification draft](./proposal.md#examples).
+The view of this section emits the instructions immediately before the form fields. Each visible control contributes a short stub of its label and type, on the same line as its label under the user-agent stylesheet. The banner, CAPTCHA, and submit button are skipped. Navigation stays in the view. The same output is in the [specification draft](./proposal.md#examples).
 
 ## Accessibility Integrations
 
