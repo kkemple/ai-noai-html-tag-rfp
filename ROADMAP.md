@@ -25,8 +25,8 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 
 - [ ] Incorporate TAG, WICG, and standards-position feedback into explainer and specification.
 - [ ] Open WHATWG HTML issue once WICG discussion stabilizes the shape.
-- [ ] Develop a reference polyfill demonstrating parser behavior, `getAgentReadableView` on `Element` and `Document`, and user-agent stylesheet defaults.
-- [ ] Publish initial web-platform-tests covering parser, serialization, nesting, Shadow DOM, and construction algorithm.
+- [ ] Develop a reference polyfill demonstrating parser behavior, `getAgentReadableView` on `Element` and `Document`, and user-agent stylesheet defaults. The polyfill can follow the same rendered-text rules as `innerText`, and it also emits dedented `<ai>` text, omits `<noai>` subtrees, and applies the baseline Markdown markers.
+- [ ] Publish initial web-platform-tests covering parser behavior, serialization, nesting, the `innerText` relationship including the not-being-rendered fallback, `<ai>` dedent, baseline Markdown markers, form-control stubs, Shadow DOM behavior matching `innerText`, an empty string when the root is `<noai>` or inside `<noai>`, and `isAgentReadable`.
 - [ ] Produce CMS integration guides (WordPress, Next.js, Astro, Hugo) showing co-located `<ai>` and `<noai>` authoring.
 - [ ] Document editorial review for keeping `<ai>` content consistent with the visible page.
 - [ ] Document integration patterns with MCP tool outputs and AGENTS.md directives.

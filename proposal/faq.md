@@ -52,7 +52,7 @@ No. WEI was an attestation feature that gave servers a signal about the client e
 
 ## How does an agent actually construct the agent-readable view?
 
-`getAgentReadableView`, on `Element` and `Document`, does one walk of a DOM subtree in document order and returns Markdown. The subtree is chosen the way `querySelectorAll` and `innerHTML` choose a root, and it defaults to the document. The walk skips every `<noai>` subtree. It emits every `<ai>` element it reaches, as that element's raw `textContent`, exactly where the element was authored, interleaved with the extracted remaining content. Whitespace is normalized. The author's placement is what the agent sees. `<ai>` and `<noai>` use `HTMLElement`. Callers find elements with existing selectors, such as `querySelectorAll('ai')`. Normative IDL is not written yet. Read Summary uses that same in-place output for the subtree it targets. Implementations outside the browser run the same walk against a parsed document representation.
+`getAgentReadableView()`, on `Element` and `Document`, returns a Markdown string. On an element the subtree is that element, as with `querySelectorAll` and `innerHTML`. On `Document` the subtree is the document element. The walk is the rendered text collection steps behind `innerText`, with two modifications: a `<noai>` subtree contributes nothing, and each `<ai>` element contributes its dedented text as a block where the author wrote it, even though `<ai>` is not rendered. Other elements contribute what `innerText` would, except for a closed baseline of Markdown markers for headings, lists, links, `<pre>`, tables, images, and form controls. A root that is `<noai>` or inside `<noai>` returns the empty string. A root that is not being rendered, and a tool that does not apply CSS, follow `innerText`'s fallback. The output is the string that algorithm defines, the same as `innerText`. `<ai>` and `<noai>` use `HTMLElement`. Callers find elements with existing selectors, such as `querySelectorAll('ai')`. Read Summary uses that same string for the subtree it targets. The IDL, the steps, and the conformance classes are in the [specification draft](./proposal.md#the-programmatic-surface). Producers that claim to produce the view match the algorithm. Consumers of the string have no conformance requirements.
 
 ## Does `<ai>` replace form validation or server-side schemas?
 
@@ -72,7 +72,7 @@ Agentic self-correction is the agent's ability to compare its intended action ag
 
 ## Does `<ai>` work with Shadow DOM?
 
-Yes, scoped to the shadow tree it appears in. The contract does not cross shadow boundaries automatically.
+The method walks child nodes, as `innerText` does, and does not enter a shadow tree. On a shadow host that is being rendered, light-DOM children that are being rendered contribute, and light-DOM children that are not assigned to a slot contribute nothing, because they are not being rendered. Text in the shadow tree is the view of an element inside that tree. `ShadowRoot` does not have `getAgentReadableView()`. A `<noai>` element outside the shadow tree is not an ancestor of nodes inside it.
 
 ## Will this break existing pages?
 

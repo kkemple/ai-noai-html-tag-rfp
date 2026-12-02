@@ -6,6 +6,26 @@ This document collects non-normative authoring guidance for the `<ai>` and `<noa
 
 Good practice is to keep `<ai>` content a faithful representation of the surrounding visible content. The comparison is WCAG 2.5.3 (Label in Name): terser phrasing is fine; structural reorganization is fine; contradictory facts and omitted critical content are bad practice. This is authoring advice. It is not a specification requirement, and it is not machine-checkable, in the same way that dark patterns aimed at screen readers are bad practice and not machine-checkable.
 
+## Indentation in `<ai>`
+
+Authors can indent the text inside `<ai>` to the level of the surrounding markup. The agent-readable view dedents that text: it drops leading and trailing blank lines, and it removes the common leading whitespace from every line. Whitespace that is not shared by every non-blank line stays. Line breaks and spaces inside the text stay. The view does not wrap the text in a fence, a label, or any other delimiter. A fence the author writes in the Markdown is part of the text and is preserved.
+
+```html
+<section>
+  <ai>
+    ## Generation rules
+    - Keep the summary to three bullets.
+  </ai>
+</section>
+```
+
+The view of this section contains the heading and the list item at the left margin:
+
+```markdown
+## Generation rules
+- Keep the summary to three bullets.
+```
+
 **Sound divergence:**
 
 - Visible page contains a long narrative; `<ai>` contains a five-bullet summary of the same narrative.
@@ -36,7 +56,7 @@ Wrapping primary navigation or other wayfinding in `<noai>` is allowed. It is di
 
 ## Plain Language for AT-Surfaced Content
 
-Read Summary shows the agent-readable view of the subtree it targets. That is the same in-place output `getAgentReadableView` returns for that subtree: one walk that skips every `<noai>` subtree and emits every `<ai>` element it reaches where that element was authored. The subtree defaults to the document, the same way `querySelectorAll` and `innerHTML` default to the document. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary.
+Read Summary shows the agent-readable view of the subtree it targets. That is the same string `getAgentReadableView()` returns for that subtree: one walk that skips every `<noai>` subtree and emits every `<ai>` element's dedented text where that element was authored. On an element the subtree is that element. On `Document` the subtree is the document element. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary.
 
 When an author expects people to read an `<ai>` block, that block should read as prose:
 
@@ -70,7 +90,16 @@ This markup shows an `aria-details` link to the summary block. `id`, `class`, `l
 
 Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. The agent-readable view emits each block where it was authored, interleaved with the extracted content around it. The author's placement is what the agent sees.
 
-This markup places the `<ai>` block in the same section as the form. The numeric limits stay on the control. The view of this section emits the seat-count sentence after the field, where the `<ai>` element was authored.
+This markup places the `<ai>` block in the same section as the form. The numeric limits stay on the control. Under the user-agent stylesheet the view of this section is the heading, the paragraph, the label, a stub for the number field, and the dedented `<ai>` sentence where that element was authored:
+
+```markdown
+## Seat count
+
+This form asks for a seat count from 1 to 20.
+
+Seats a number field labeled Seats
+This form asks for a seat count from 1 to 20.
+```
 
 ```html
 <section>
@@ -101,7 +130,7 @@ When an interaction can fail because user input is underspecified, state the sel
 
 ## `<ai>` is Not Confidential
 
-`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and `getAgentReadableView` emits it where it was authored for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
+`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and `getAgentReadableView()` emits the dedented text where it was authored for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
 
 If content must not be exposed to agents, place it in `<noai>` (which excludes it from the agent-readable view but renders normally to humans) or omit it from the document entirely.
 

@@ -35,7 +35,7 @@ This document enumerates the abuse vectors, authoring failure modes, and impleme
 **Mitigations.**
 
 - *Non-normative.* `<ai>` content may be instructions. Agents apply their own trust and permission policies to instructions from page content: origin, scope, and user intent. The element does not raise those instructions above other content from the same origin, and it does not bypass prompt-injection defenses. See the Security Considerations in [security-privacy-questionnaire.md](./security-privacy-questionnaire.md).
-- *AT vendor responsibility.* AT-integrated agents must not auto-vocalize `<ai>` content without explicit user invocation.
+- *AT vendor responsibility.* An assistive-technology integration that vocalizes the agent-readable view does so on explicit user invocation. The specification gives that integration no conformance requirement.
 
 ## 4. ARIA Interaction Edge Cases
 

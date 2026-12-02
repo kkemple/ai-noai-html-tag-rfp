@@ -28,7 +28,7 @@ Granularity is wrong. A meta directive is page-level by construction. The propos
 
 Co-location is lost. Agent-targeted intent declared in `<head>` drifts from the content it governs, and it sits far from that content in the text a consumer reads. A developer editing a paragraph in `<body>` does not see the meta directive at the top of the document; they see only the paragraph. The proposal embeds the contract inline with content. `/llms.txt`, `auth.md`, and twin Markdown endpoints fail because the rule drifts from the content it governs and sits far from it. The agent-readable view emits each `<ai>` block at that inline position, interleaved with the content around it.
 
-The payload shape is wrong. `<meta>` carries name/content attribute pairs. It has no native way to express block-level Markdown of arbitrary length. Encoding the payload as a string attribute value forces the author into escape-character hell and loses the readability that motivated using Markdown in the first place.
+The payload shape is wrong. `<meta>` carries name/content attribute pairs. It has no native way to express multi-line Markdown of arbitrary length. Encoding the payload as a string attribute value forces the author into escape-character hell and loses the readability that motivated using Markdown in the first place.
 
 The opt-in half does not fit. Even granting that `<noai>` could be approximated by a meta directive carrying a list of CSS selectors to exclude, the opt-in half — adding agent-targeted content that does not exist in the rendered document — has no natural meta shape. The directive would devolve into pointing at sibling elements, reintroducing the indirection the co-location requirement was designed to eliminate.
 
