@@ -10,7 +10,7 @@ These entries are proposed additions to the *HTML Accessibility API Mappings 1.0
 
 **Accessibility API Mappings:** Not mapped. The element is excluded from the accessibility tree by the user-agent stylesheet rule `ai { display: none !important; }` and by the structural exclusion specified in the HTML Living Standard. The element may be exposed indirectly when referenced as the target of an `aria-details`, `aria-labelledby`, or `aria-describedby` relationship, per WAI-ARIA 1.3 §5.2.7.3. The element may also be exposed when the user agent enters the temporary view produced by `getAgentReadableView` on the subtree a "Read Summary" affordance targets. That view is the same in-place walk: it emits every `<ai>` element the walk reaches where it was authored, as dedented text. On an element the subtree is that element; on `Document` it is the document element, the same scoping `querySelectorAll` and `innerHTML` use for an element. Standard accessibility-tree mappings apply to the temporary view.
 
-**Comments:** Contents are raw text (CommonMark / Markdown). The tokenizer uses the RAWTEXT state, the state used for `<style>`. The DOM interface is `HTMLElement`. Raw text is `textContent`. The element is metadata content, flow content, and phrasing content, analogous to `<script>`. The agent-readable view emits the dedented text where the element was authored. The element is excluded from the accessibility tree the way `<script>` and `<style>` are.
+**Comments:** Contents are raw text, authored as CommonMark. The user agent does not parse that Markdown. The tokenizer uses the RAWTEXT state, the state used for `<style>`. The DOM interface is `HTMLElement`. Raw text is `textContent`. The element is metadata content, flow content, and phrasing content, analogous to `<script>`. The agent-readable view emits the dedented text where the element was authored. The element is excluded from the accessibility tree the way `<script>` and `<style>` are.
 
 ## `<noai>`
 
@@ -35,10 +35,10 @@ These entries are proposed additions to the *HTML Accessibility API Mappings 1.0
 
 Implementation of this proposal requires coordinated changes across the following specifications.
 
-- **HTML Living Standard.** Add element definitions for `<ai>` and `<noai>`, the parsing model (RAWTEXT for `<ai>`), `getAgentReadableView` on `Element` and `Document` defined from the `innerText` rendered text collection steps, `isAgentReadable`, and the `:agent-readable` and `:agent-excluded` pseudo-classes. Add the user-agent stylesheet rule `ai { display: none !important; }` to §15 "Rendering" (UA stylesheet appendix).
+- **HTML Living Standard.** Add element definitions for `<ai>` and `<noai>`, the parsing model (RAWTEXT for `<ai>`), `getAgentReadableView` on `Element` and `Document` defined from the `innerText` rendered text collection steps, `isAgentReadable`, and the `:agent-readable` and `:agent-excluded` pseudo-classes, defined in HTML the way `:defined` and `:open` are. Add the user-agent stylesheet rule `ai { display: none !important; }` to §15 "Rendering" (UA stylesheet appendix).
 - **HTML Accessibility API Mappings 1.0.** Add the entries above to §3 "HTML Element Role Mappings."
 - **ARIA in HTML.** Add `<ai>` to the "No corresponding role" table (parallel to `<script>` and `<style>`). Add `<noai>` to the flow-content table with transparent default semantics (parallel to `<div>`).
-- **Accessibility Object Model (optional).** Specify a `readableSummary` extension if the "Read Summary" affordance is exposed as an AOM-level property rather than as a user-agent-internal feature.
+- **Accessibility Object Model (optional).** Read Summary is a user-agent affordance over `getAgentReadableView()`. It does not depend on the Accessibility Object Model. Specify a `readableSummary` extension if the "Read Summary" affordance is exposed as an AOM-level property rather than as a user-agent-internal feature.
 - **CORE-AAM 1.2.** No amendment required; existing exclusion rules in §3.3 apply automatically.
 - **WAI-ARIA 1.3.** No amendment required; existing §5.2.7.3 ("Excluding the subtree of a hidden element") covers the `aria-details`-through-hidden case.
 

@@ -6,7 +6,7 @@ Since mid-2025, documentation sites have routinely shipped a second, agent-reada
 
 `<ai>` and `<noai>` are a pair, in the same shape as `<script>` and `<noscript>`. The narrative for the pair and the three-tier contract is in the explainer: [Proposed Solution](./explainer.md#proposed-solution).
 
-- `<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are raw text (CommonMark Markdown), excluded from the render tree, and emitted in the agent-readable view where the element was authored.
+- `<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are raw text, authored as CommonMark, excluded from the render tree, and emitted in the agent-readable view where the element was authored. The user agent does not parse that Markdown.
 - `<noai>` is flow content. Its contents render normally and are excluded from the agent-readable view, together with their descendants. The creator chooses that scope.
 - Outside both, content is neutral. The agent-readable view includes it by the algorithm below, the same way [`innerText`](https://html.spec.whatwg.org/multipage/dom.html#the-innertext-idl-attribute) includes it, with the baseline Markdown markers.
 
@@ -66,9 +66,9 @@ Contexts in which this element can be used:
 
 Content model:
 
-- Text. The text is CommonMark Markdown.
+- Text.
 
-The text is not parsed as HTML. The algorithm emits that text where the element was authored. It does not parse the Markdown, and it does not wrap the text in a fence, a label, or any other delimiter.
+Authors write the text as [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/). That citation is informative. Writing CommonMark is authoring guidance. The text is not parsed as HTML. The algorithm emits that text where the element was authored. A user agent does not parse it as CommonMark or as GitHub Flavored Markdown, and user-agent conformance does not depend on either. It does not wrap the text in a fence, a label, or any other delimiter.
 
 Tag omission in text/html:
 
@@ -208,7 +208,7 @@ Dedent removes the shared source indent and the blank lines that come from openi
 
 ### Baseline marker table
 
-The table is the closed set of Markdown markers for elements other than `<ai>`. An element with no row contributes what `innerText` would contribute, through the collection steps above. Adding a marker means adding a row.
+The table is the closed set of Markdown markers for elements other than `<ai>`. An element with no row contributes what `innerText` would contribute, through the collection steps above. Adding a marker means adding a row. The `table` row is a pipe table in the form the table steps below specify. User-agent conformance does not depend on CommonMark or on GitHub Flavored Markdown.
 
 The **baseline marker steps**, given an element *element* and a path (*rendered* or *fallback*), produce a list of text items. Where a step collects an element's **inline text**, it runs the path's collection steps on each child, joins the result, replaces every run of ASCII whitespace with a single U+0020 SPACE, and removes leading and trailing ASCII whitespace. Where a step collects an element's **block text**, it runs the path's collection steps on each child and joins the result, and it does not collapse the joined string further. A single-line marker collapses whitespace in its inline text, so line breaks from a descendant `<ai>` element inside that marker become spaces. An `<ai>` element that is a sibling of the marked element stays a block between them.
 
@@ -218,7 +218,7 @@ The **baseline marker steps**, given an element *element* and a path (*rendered*
 | `li` | A list item, as specified below. |
 | `a` with an `href` attribute | `[` + inline text + `](` + the `href` attribute value + `)`. |
 | `pre` | A fenced block around the element's block text. |
-| `table` | A GFM pipe table, as specified below. |
+| `table` | A pipe table, as specified below. |
 | `img` | The value of the `alt` attribute. |
 | `input`, `textarea`, `select`, `button` | A stub of the control's type and label, as specified below. |
 
@@ -289,9 +289,13 @@ The property follows DOM ancestry. It does not consider rendering, and it does n
 
 ### The `:agent-readable` and `:agent-excluded` pseudo-classes
 
-`:agent-readable` matches an element when `isAgentReadable` is true.
+This specification defines when these pseudo-classes match an element, in the same way the HTML Living Standard defines `:defined` and `:open`.
 
-`:agent-excluded` matches an element when `isAgentReadable` is false.
+The `:agent-readable` pseudo-class must match any element that is not a `noai` element and that has no `noai` ancestor element.
+
+The `:agent-excluded` pseudo-class must match any `noai` element and any element that has a `noai` ancestor element.
+
+The match follows DOM ancestry, the same ancestry as the `isAgentReadable` getter. It does not consider rendering, and it does not cross a shadow boundary. An element matches `:agent-readable` when `isAgentReadable` is true, and `:agent-excluded` when `isAgentReadable` is false.
 
 ### Shadow trees
 
@@ -307,9 +311,9 @@ On the fallback path the host's result is its light-DOM descendant text, with th
 
 This section names the conformance classes for this specification. User agents are not free to ignore non-conformant documents; the processing model applies to implementations regardless of the input.
 
-**Documents and authors.** A conforming document uses `<ai>` and `<noai>` only in the contexts this specification allows and gives each element a content model this specification allows. Authors produce conforming documents. The elements impose no further authoring requirement. Faithful representation, what an author places inside `<noai>`, and the prose inside `<ai>` are authoring guidance, not conformance criteria.
+**Documents and authors.** A conforming document uses `<ai>` and `<noai>` only in the contexts this specification allows and gives each element a content model this specification allows. Authors produce conforming documents. The elements impose no further authoring requirement. Faithful representation, what an author places inside `<noai>`, and the prose inside `<ai>`, including its use of CommonMark, are authoring guidance, not conformance criteria.
 
-**User agents.** A conforming user agent must implement the IDL in this section on `Element` and `Document`, must parse `<ai>` with the RAWTEXT state and a case-insensitive `</ai>` end tag, must include `ai { display: none !important; }` in the user-agent stylesheet and must not give `<noai>` a user-agent display rule, must implement `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes, and must implement `getAgentReadableView()` with the algorithm in this section, including the fallback for a non-CSS user agent and for a root that is not being rendered. `<ai>` and `<noai>` use `HTMLElement`.
+**User agents.** A conforming user agent must implement the IDL in this section on `Element` and `Document`, must parse `<ai>` with the RAWTEXT state and a case-insensitive `</ai>` end tag, must include `ai { display: none !important; }` in the user-agent stylesheet and must not give `<noai>` a user-agent display rule, must implement `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes, and must implement `getAgentReadableView()` with the algorithm in this section, including the fallback for a non-CSS user agent and for a root that is not being rendered. `<ai>` and `<noai>` use `HTMLElement`. User-agent conformance does not depend on CommonMark or on GitHub Flavored Markdown. A conforming user agent does not parse `<ai>` text as either.
 
 **Other producers of the view.** An extension, a server-side tool, a polyfill, or any other producer that claims to produce the agent-readable view must produce the string the algorithm produces for that document. A producer that does not apply CSS is a non-CSS user agent and uses the fallback steps. A producer that renders the document uses the rendered steps. The two strings can differ, as `innerText` can differ, and each matches the algorithm for that kind of producer. This class does not require the IDL, the parser, or the user-agent stylesheet.
 
@@ -421,7 +425,7 @@ The accessibility surface introduces specific abuse vectors: `<ai>`/visible cont
 
 ### Cross-Specification Coordination
 
-Implementation requires coordinated updates to: HTML Living Standard (element definitions, parsing model, `getAgentReadableView` on `Element` and `Document`), HTML-AAM 1.0 (entries for both elements), ARIA in HTML (table entries), and optionally the Accessibility Object Model (a `readableSummary` extension if the user-agent affordance is specified at the AOM level rather than as a UA-internal feature). CORE-AAM 1.2 and WAI-ARIA 1.3 require no amendment.
+Implementation requires coordinated updates to: HTML Living Standard (element definitions, parsing model, `getAgentReadableView` on `Element` and `Document`, `isAgentReadable`, and the `:agent-readable` and `:agent-excluded` pseudo-classes, defined the way HTML defines `:defined` and `:open`), HTML-AAM 1.0 (entries for both elements), ARIA in HTML (table entries), and optionally the Accessibility Object Model (a `readableSummary` extension if the user-agent affordance is specified at the AOM level rather than as a UA-internal feature). CORE-AAM 1.2 and WAI-ARIA 1.3 require no amendment. Read Summary is a user-agent affordance over `getAgentReadableView()`. It does not depend on the Accessibility Object Model.
 
 ## What the Pair Enables
 
