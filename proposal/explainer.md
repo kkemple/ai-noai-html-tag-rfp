@@ -53,7 +53,7 @@ This explainer proposes two paired HTML elements — `<ai>` and `<noai>` — tha
 - Mandating that agents honor `<noai>`. The element is a normative signal, not a technical access barrier — analogous to `robots.txt` and `data-nosnippet`, both of which derive value from standardization without requiring enforcement.
 - Replacing `robots.txt`, sitemap protocols, or HTTP-level crawler directives. The pair is element-level and complementary to existing page-level and protocol-level signals.
 - Replacing HTML form validation, WebAuthn, OAuth, CAPTCHA policy, or server-side authorization. `<ai>` can describe how an agent should approach an interaction; it does not authenticate the agent or weaken the existing boundary.
-- Defining a query language, schema format, or prompt syntax for the contents of `<ai>`. Contents are CommonMark Markdown; structure within is up to the author.
+- Defining a query language, schema format, or prompt syntax for the contents of `<ai>`. Authors write the contents as CommonMark; structure within is up to the author. The user agent does not parse that Markdown.
 - Establishing a content-provenance or attestation model. Provenance is a separate concern best handled by C2PA and related standards.
 
 ## User research
@@ -92,7 +92,7 @@ The full set of use cases lives in [use-cases.md](./use-cases.md).
 
 Two HTML primitives, paired in the same shape as `<script>` and `<noscript>`, give authors a complete contract with the agentic web.
 
-`<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are parsed as raw text containing CommonMark Markdown and excluded from the render tree. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements. The agent-readable view emits that context at the same point.
+`<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are raw text, authored as CommonMark, and excluded from the render tree. The user agent does not parse that Markdown. Its purpose is to co-locate agent-targeted context — rules, schemas, summaries, generation directives — directly next to the human-readable content it supplements. The agent-readable view emits that context at the same point.
 
 `<noai>` is flow content. Its contents render normally and are excluded from the agent-readable view of the document, together with their descendants. It restricts whatever the creator places inside it. That can be canvas elements, 3D scenes, copyrighted artwork, anything that does not translate, or any other region the creator chooses to withhold, including primary content.
 
@@ -126,7 +126,7 @@ The contract requires a specified programmatic surface that any consumer operati
 
 **Element interfaces.** `<ai>` and `<noai>` use `HTMLElement`, as `<section>`, `<nav>`, and `<noscript>` do. There is no `HTMLAIElement`. `<ai>` exposes no element-specific attributes or behavior. Its raw text is `textContent`. The walk emits the dedented form of that text at the element's position. Callers find `<ai>` elements with existing selectors, such as `querySelectorAll('ai')`.
 
-**CSS pseudo-classes.** `:agent-readable` matches an element that is not a `<noai>` element and has no `<noai>` ancestor. `:agent-excluded` matches a `<noai>` element and any element with a `<noai>` ancestor.
+**CSS pseudo-classes.** `:agent-readable` matches an element that is not a `<noai>` element and has no `<noai>` ancestor. `:agent-excluded` matches a `<noai>` element and any element with a `<noai>` ancestor. The [specification draft](./proposal.md#the-agent-readable-and-agent-excluded-pseudo-classes) defines the match, in the same way HTML defines `:defined` and `:open`.
 
 **`Element.isAgentReadable`.** Boolean property. True when the element matches `:agent-readable`, and false when it matches `:agent-excluded`. `getAgentReadableView()` on an element that is `<noai>` or inside `<noai>` returns the empty string, matching a false value.
 
@@ -208,7 +208,13 @@ A second-order benefit accrues to the agents themselves. Agent context windows a
 
 ### Dependencies on non-stable features
 
-This repository does not record a dependency on another feature that is neither implemented by multiple browser engines nor adopted by a standards working group. TODO (maintainer): confirm this before review.
+This proposal does not depend on another web platform feature that is unimplemented in multiple engines or that has not been adopted by a standards working group.
+
+The agent-readable view is defined by this specification. It starts from HTML's `innerText` rendered text collection steps, which are in the HTML Living Standard and are implemented by current engines. The walk uses the same child-node and shadow-tree rules as `innerText`. The `:agent-readable` and `:agent-excluded` pseudo-classes are defined here, in the same way HTML defines `:defined` and `:open`.
+
+`<ai>` text is authored as CommonMark. The user agent does not parse that Markdown. The string `getAgentReadableView()` returns is the string the algorithm in the [specification draft](./proposal.md#the-programmatic-surface) produces, including the baseline marker table. That table specifies heading markers, lists, links, fences, pipe tables, image alt text, and form-control stubs. CommonMark and GitHub Flavored Markdown are not W3C or WHATWG standards, and they are not a user-agent requirement.
+
+Accessibility mappings for the new elements belong in HTML-AAM and ARIA in HTML. Those updates are part of implementing this proposal, not a feature it requires in advance. Read Summary is a user-agent affordance over `getAgentReadableView()`. It does not depend on Reader Mode or on the Accessibility Object Model. C2PA is complementary and is not required.
 
 ## Detailed Design Discussion
 
@@ -250,7 +256,7 @@ Full answers to the W3C Self-Review Questionnaire live in [security-privacy-ques
 
 **Accessibility.** The default accessibility behavior of both elements follows existing render-tree and mapping precedent. `<ai>` is excluded from the accessibility tree by `display: none` and structural exclusion (CORE-AAM 1.2 §3.3, ARIA 1.3 §4.4.2). `<noai>` parses normally; its children are exposed to assistive technology unchanged. HTML-AAM entries for both elements follow the `<script>`/`<style>`/`<template>`/`<noscript>` precedent (no corresponding role, not mapped). The primary surfacing path for AT users is a user-agent "Read Summary" affordance. It uses `getAgentReadableView` on the subtree it targets, the same method other callers use, scoped like `querySelectorAll` and `innerHTML`. An element names its subtree and `Document` names the document element. The view emits every `<ai>` element the walk reaches, each where it was authored. Read Summary uses that same string. The pattern is parallel to Safari Reader and Firefox Reader View. Read Summary shows the algorithm's output. Reader Mode is a heuristic. Author-controlled surfacing via `aria-details` (per ARIA 1.3 §5.2.7.3) is permitted but documented as a secondary pattern given uneven AT support. The proposal does not claim cognitive accessibility as a primary use case; the plain-language-summary case is deferred to a future companion proposal coordinated with WAI-Adapt. WCAG 2.2 conformance, the full risk enumeration (cloaking, withholding of AT-essential content, prompt-injection targeting AT users), HTML-AAM entry shapes, and authoring guidance are documented in [proposal.md §Accessibility](./proposal.md#accessibility), [html-aam-entries.md](./html-aam-entries.md), [risks-and-mitigations.md](./risks-and-mitigations.md), and [authoring-guidance.md](./authoring-guidance.md).
 
-**Internationalization.** Contents are CommonMark Markdown; language and direction inherit from the document or can be declared via `lang` and `dir` attributes on the elements. Markdown's existing handling of bidirectional text and non-Latin scripts applies unchanged.
+**Internationalization.** Authors write `<ai>` text as CommonMark. The user agent does not parse that Markdown. The algorithm emits the text as written, including non-Latin scripts and bidirectional characters. Language and direction inherit from the document or can be declared via `lang` and `dir` attributes on the elements.
 
 **Spam and SEO abuse.** Divergence between `<ai>` content and surrounding rendered content is a measurable quality signal. Search and indexing systems can apply ranking penalties for high-divergence cases, discouraging the use of `<ai>` for content cloaking.
 
@@ -259,7 +265,7 @@ Full answers to the W3C Self-Review Questionnaire live in [security-privacy-ques
 - W3C TAG. *Writing Effective Explainers.* https://www.w3.org/TR/explainer-explainer/
 - W3C. *Self-Review Questionnaire: Security and Privacy.* https://www.w3.org/TR/security-privacy-questionnaire/
 - WHATWG. *HTML Living Standard.* https://html.spec.whatwg.org/multipage/ — Sections on `<script>`, `<style>`, `<noscript>`, and the raw-text tokenizer state.
-- CommonMark. *CommonMark Spec.* https://spec.commonmark.org/ — The Markdown dialect specified for `<ai>` content.
+- CommonMark. *CommonMark Spec* 0.31.2. https://spec.commonmark.org/0.31.2/ — Informative reference for the Markdown authors write in `<ai>`. The user agent does not parse that Markdown. User-agent conformance does not depend on CommonMark or on GitHub Flavored Markdown.
 - Open UI. *Popover API and customizable `<select>`.* https://open-ui.org/ — The `<popup>` → `popover` decision is the precedent this proposal engages with directly in [considered-alternatives.md](./considered-alternatives.md).
 - Suzanne, Miriam. *Container Queries explainer.* OddBird. https://github.com/oddbird/css-sandbox/blob/main/src/rwd/query/explainer.md — Precedent for an independent contributor shepherding a foundational primitive through the standards process.
 - Igalia. *MathML in Chromium.* https://mathml.igalia.com/ — Precedent for a non-Google-funded re-introduction of a complete HTML namespace into Chromium.

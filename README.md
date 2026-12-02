@@ -1,6 +1,6 @@
 # `<ai>` and `<noai>` — Native HTML Primitives for the Agentic Web
 
-A proposal for two paired HTML elements that give authors a complete contract with the agentic web: `<ai>` for explicit opt-in (agent-targeted content, parsed as raw text containing CommonMark Markdown, excluded from the render tree) and `<noai>` for explicit opt-out (rendered for humans, withheld from agents). Together they establish a three-tier consent model — opt-in, opt-out, neutral — and remove the need for parallel agent-readable surfaces (`/llms.txt`, twin Markdown endpoints, CSS hiding workarounds) that have proliferated in the absence of a native primitive.
+A proposal for two paired HTML elements that give authors a complete contract with the agentic web: `<ai>` for explicit opt-in (agent-targeted content: raw text, authored as CommonMark, excluded from the render tree; the user agent does not parse that Markdown) and `<noai>` for explicit opt-out (rendered for humans, withheld from agents). Together they establish a three-tier consent model — opt-in, opt-out, neutral — and remove the need for parallel agent-readable surfaces (`/llms.txt`, twin Markdown endpoints, CSS hiding workarounds) that have proliferated in the absence of a native primitive.
 
 ## How to engage
 
