@@ -94,27 +94,6 @@ The authoring guidance document ([authoring-guidance.md](./authoring-guidance.md
 - Inconsistency between `<ai>` content and visible content even with positive authorial intent.
 - Placing `<ai>` inside a heading, a link, or a table cell. The view emits that text unfenced and whitespace-collapsed on the line. Authoring guidance keeps `<ai>` a block sibling of the content it governs.
 
-## 10. Forged ai fences and residual delimiter ambiguity
-
-**Severity:** Medium.
-
-**Pattern.** The ai fence is a provenance label. It marks author-to-agent text in the agent-readable view. It confers no elevated trust. Page text may still contain a string that a careless consumer treats as that label, or a delimiter that makes a CommonMark parser miss a real ai block.
-
-**Analysis.** The fence length for a view is the greater of 3 and one more than the longest run of U+0060 GRAVE ACCENT in the descendant text content of the root, in the `href` and `alt` attribute values of the root and its descendants, and in any `<ai>` text. The method computes that length before the walk. Text taken from those strings cannot contain an ai fence. The algorithm does not escape page text, because a backtick run in that text is shorter than the fence. A forged backtick label written into page text, into an `href`, into an `alt`, or into `<ai>` text is not a valid ai fence.
-
-The label is not a trust boundary when it is genuine. Text inside the fence and text outside it are both content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent — to both. The fence tells a consumer which span the author addressed to an agent. It does not promote that span to a system instruction, a signature, or a permission. Delimiting a span so its provenance is visible is the technique described as spotlighting (Hines et al. 2024, https://arxiv.org/abs/2403.14720). Spotlighting does not close prompt injection (OWASP LLM01, https://genai.owasp.org/llmrisk/llm01-prompt-injection/).
-
-**Residual risks.**
-
-- *Tilde fences.* A run of U+007E TILDE, such as `~~~ai`, in page text is not an ai fence. The marker is the backtick form only. A consumer that treats every fenced code block with the info string `ai` as author-to-agent text, including a tilde fence, mis-reads page text. Consumers match only the backtick form.
-- *Unclosed shorter fences.* A CommonMark parser closes a backtick fence at the next backtick fence whose length is at least the opening length ([fenced code blocks](https://spec.commonmark.org/0.31.2/#fenced-code-blocks)). Page text can contain an unclosed shorter backtick fence. The later ai fence is long enough to close that earlier fence, so a general CommonMark parse can swallow the ai block as code. The fence length prevents page text from containing the ai fence itself. It does not prevent a shorter unclosed fence from capturing it under that closing rule. Consumers that match the backtick form with the info string `ai`, rather than reparsing the whole string as nested CommonMark, keep the block.
-
-**Mitigations.**
-
-- *Normative emission.* One fence length per view, computed before the walk, longer than every grave-accent run in the inputs above. Dedent runs before fencing. An empty `<ai>` emits nothing.
-- *Consumer guidance.* Match the backtick form only. A tilde fence is not the marker. A general CommonMark parse is not how to find ai blocks.
-- *Trust.* The fence confers no elevated trust. Agents apply their own trust and permission policies. See the Security Considerations in [security-privacy-questionnaire.md](./security-privacy-questionnaire.md).
-
 ## 9. Detecting Assistive Technology or Read Summary Use
 
 **Severity:** Low.
@@ -124,3 +103,24 @@ The label is not a trust boundary when it is genuine. Text inside the fence and 
 **Mitigations.**
 
 - *Normative.* The feature exposes no device identifiers, assistive technology model names, or other explicit signal that assistive technology is in use. `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes follow document ancestry around `<noai>` and do not depend on how the user is interacting with the page. Invoking `getAgentReadableView()` or Read Summary fires no events, does not change those properties or pseudo-classes, and is not exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary, if offered, is a user-agent affordance and is not gated on assistive technology in a way the page can detect. The temporary view placed in the accessibility tree for Read Summary does not add nodes to the DOM and is not observable by script. Any layout cost of computing the string is the same cost `innerText` already has. Cloaking between `<ai>` text and the visible page remains an authoring divergence in document content. It is not a channel for learning which audience requested the view.
+
+## 10. Forged ai fences and residual delimiter ambiguity
+
+**Severity:** Medium.
+
+**Pattern.** The ai fence is a provenance label. It marks author-to-agent text in the agent-readable view. It confers no elevated trust. Page text may still contain a string that a careless consumer treats as that label, or a delimiter that makes a CommonMark parser miss a real ai block.
+
+**Analysis.** The walk records each block-level `<ai>` as unfenced text. The fence length is then the greater of 3 and one more than the longest backtick run in the emitted view: every string the walk emits, including markers, form-control stubs, link targets, alt text, and `pre` fences, together with that `<ai>` text. A backtick run in a control's `value`, or in template contents on the fallback path, is in that view when the stub or the fallback emits it, so it counts. The ai fence is longer than every such run, including any `pre` fence. The algorithm does not escape the emitted text. A forged backtick label in the emitted view is shorter than the ai fence.
+
+The label is not a trust boundary when it is genuine. Text inside the fence and text outside it are both content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent — to both. The fence tells a consumer which span the author addressed to an agent. It does not promote that span to a system instruction, a signature, or a permission. Delimiting a span so its provenance is visible is the technique described as spotlighting (Hines et al. 2024, https://arxiv.org/abs/2403.14720). Spotlighting does not close prompt injection (OWASP LLM01, https://genai.owasp.org/llmrisk/llm01-prompt-injection/).
+
+**Residual risks.**
+
+- *Tilde fences.* A run of U+007E TILDE, such as `~~~ai`, in page text is not an ai fence. The marker is the backtick form only. A consumer that treats every fenced code block with the info string `ai` as author-to-agent text, including a tilde fence, mis-reads page text. Consumers match only the backtick form.
+- *Unclosed shorter fences.* A CommonMark parser closes a backtick fence at the next backtick fence whose length is at least the opening length ([fenced code blocks](https://spec.commonmark.org/0.31.2/#fenced-code-blocks)). Page text can contain an unclosed shorter backtick fence. The later ai fence is long enough to close that earlier fence, so a general CommonMark parse can swallow the ai block as code. The ai fence is longer than every backtick run in the emitted view, so that view contains an ai fence only where the algorithm writes one. Under CommonMark's closing rule, a shorter unclosed fence in that view can still capture the ai block. Consumers that match the backtick form with the info string `ai`, rather than reparsing the whole string as nested CommonMark, keep the block.
+
+**Mitigations.**
+
+- *Normative emission.* One fence length per view, one more than the longest backtick run in the emitted view, and at least 3. Dedent runs before fencing. An empty `<ai>` emits nothing. The ai fence is longer than any `pre` fence, because the `pre` fence is part of the emitted view.
+- *Consumer guidance.* Match the backtick form only. A tilde fence is not the marker. A general CommonMark parse is not how to find ai blocks.
+- *Trust.* The fence confers no elevated trust. Agents apply their own trust and permission policies. See the Security Considerations in [security-privacy-questionnaire.md](./security-privacy-questionnaire.md).

@@ -116,7 +116,7 @@ Characters that look like `<noai>` inside `<ai>` are raw text. They are not elem
 
 The method returns the Markdown string for its subtree. It does not throw.
 
-A **text item** is either a string or a positive integer called a **required line break count**. A required line break count is the integer HTML's get the text steps use to record line breaks that collapse to their maximum when adjacent.
+A **text item** is a string, a positive integer called a **required line break count**, or an **ai placeholder**. A required line break count is the integer HTML's get the text steps use to record line breaks that collapse to their maximum when adjacent. An ai placeholder holds a string: the dedented text of an `<ai>` element, not yet fenced.
 
 To **join** a list of text items:
 
@@ -125,6 +125,10 @@ To **join** a list of text items:
 3. Replace each remaining run of consecutive required line break count items with a string of U+000A LF code points whose length is the maximum value in the run.
 4. Return the concatenation of the string items.
 
+Join runs after ai placeholders have been replaced with strings.
+
+To **stringify** a list of text items: copy the list, replace each ai placeholder with the string it holds, and join.
+
 The `getAgentReadableView()` method steps are:
 
 1. Let *root* be this.
@@ -132,26 +136,23 @@ The `getAgentReadableView()` method steps are:
    1. If *root*'s document element is null, then return the empty string.
    2. Set *root* to *root*'s document element.
 3. If *root* is a `noai` element, or *root* has a `noai` ancestor element, then return the empty string.
-4. Let *fence length* be the ai fence length of *root*.
-5. If *root* is not [being rendered](https://html.spec.whatwg.org/multipage/rendering.html#being-rendered), or the user agent is a non-CSS user agent, then return the result of running the fallback agent-readable text steps given *root* and *fence length*.
-6. Return the result of running the rendered agent-readable text steps given *root* and *fence length*.
+4. If *root* is not [being rendered](https://html.spec.whatwg.org/multipage/rendering.html#being-rendered), or the user agent is a non-CSS user agent, then let *items* be the result of running the fallback agent-readable text steps given *root*. Otherwise, let *items* be the result of running the rendered agent-readable text steps given *root*.
+5. Let *fence length* be the ai fence length of *items*.
+6. Render the ai placeholders in *items* given *fence length*.
+7. Return the result of joining *items*.
 
-To compute the **ai fence length** of an element *root*:
+To compute the **ai fence length** of a list of text items *items*:
 
-1. Let *maximum* be 0.
-2. Let *strings* be a list containing the [descendant text content](https://dom.spec.whatwg.org/#concept-descendant-text-content) of *root*.
-3. For each element *element* that is an [inclusive descendant](https://dom.spec.whatwg.org/#concept-tree-inclusive-descendant) of *root*:
-   1. If *element* has an `href` attribute, then append *element*'s `href` attribute value to *strings*.
-   2. If *element* has an `alt` attribute, then append *element*'s `alt` attribute value to *strings*.
-   3. If *element* is an `ai` element, then append the descendant text content of *element* to *strings*.
-4. For each string *string* in *strings*, for each run of one or more consecutive U+0060 GRAVE ACCENT code points in *string*, if the number of code points in the run is greater than *maximum*, then set *maximum* to that number.
-5. Return the greater of 3 and *maximum* + 1.
+1. Let *measured* be the result of stringifying *items*.
+2. Let *maximum* be 0.
+3. For each run of one or more consecutive U+0060 GRAVE ACCENT code points in *measured*, if the number of code points in the run is greater than *maximum*, then set *maximum* to that number.
+4. Return the greater of 3 and *maximum* + 1.
 
-That return value is one integer for the whole view. The method computes it before the walk. Both the rendered steps and the fallback steps use it. The **ai fence** is a string of that many U+0060 GRAVE ACCENT code points. It is longer than every grave-accent run in the strings above, so those strings do not contain an ai fence. The algorithm does not escape page text.
+That return value is one integer for the whole view. It is the greater of 3 and one more than the longest backtick run in the emitted view. Stringify is the view with each `<ai>` block still unfenced: every string the walk emits, including markers, form-control stubs, link `href` values, alt text, and `pre` fences, together with every placeholder's text. The **ai fence** is a string of that many U+0060 GRAVE ACCENT code points. It is longer than every backtick run in *measured*. The rendered view contains an ai fence only where this algorithm writes one, and the algorithm does not escape the emitted text.
 
-The descendant text content of an `ai` element that is *root* or a descendant of *root* is already part of the descendant text content of *root*. Step 3.3 names it so a grave-accent run inside `<ai>`, including a CommonMark code fence an author writes there, counts toward the length. Dedent does not remove grave accents. It runs later, on the text the fence wraps.
+A backtick run inside `<ai>` counts, because the placeholder's text is part of *measured*. Dedent runs before that text is recorded, so a CommonMark code fence the author writes inside `<ai>` is shorter than the ai fence. A `pre` element's own fence is a string the walk emits, so the ai fence is longer than any `pre` fence. A form-control stub is an emitted string, and on the fallback path the strings from a `template` element's contents are emitted strings. A backtick run in either is part of *measured*.
 
-An element *node* is in a **single-line marker context** for an element *root* if *node* has an ancestor element *ancestor* such that *ancestor* is an inclusive descendant of *root* and *ancestor* is one of the following: an `h1`, `h2`, `h3`, `h4`, `h5`, or `h6` element; an `a` element that has an `href` attribute; or a `th` or `td` element.
+An element *node* is in a **single-line marker context** for an element *root* if *node* has an ancestor element *ancestor* such that *ancestor* is an [inclusive descendant](https://dom.spec.whatwg.org/#concept-tree-inclusive-descendant) of *root* and *ancestor* is one of the following: an `h1`, `h2`, `h3`, `h4`, `h5`, or `h6` element; an `a` element that has an `href` attribute; or a `th` or `td` element.
 
 To **fence** a string *text* with an integer *fence length*:
 
@@ -160,49 +161,49 @@ To **fence** a string *text* with an integer *fence length*:
 
 The info string is exactly `ai`. There is no U+0020 SPACE between *fence* and `ai`.
 
-To **emit an `ai` element** *node*, given an element *root* and an integer *fence length*:
+To **render ai placeholders** in a list of text items *items*, given an integer *fence length*: for each ai placeholder in *items*, replace that placeholder with the result of fencing the string it holds with *fence length*.
 
-1. Let *text* be the result of dedenting the descendant text content of *node*.
+To **record an `ai` element** *node*, given an element *root*:
+
+1. Let *text* be the result of dedenting the [descendant text content](https://dom.spec.whatwg.org/#concept-descendant-text-content) of *node*.
 2. If *text* is the empty string, then return an empty list.
 3. If *node* is in a single-line marker context for *root*, then:
    1. Replace every run of ASCII whitespace in *text* with a single U+0020 SPACE, and remove leading and trailing ASCII whitespace.
    2. Return a list containing *text*.
-4. Return a list containing 2 (a required line break count), the result of fencing *text* with *fence length*, and 2.
+4. Return a list containing 2 (a required line break count), an ai placeholder holding *text*, and 2.
 
-The fenced return is blank-line separated from neighboring blocks. Joining uses the maximum of a run of required line break counts, and it drops a run at the start or end of the list. An `<ai>` element whose dedented text is empty contributes nothing, including inside a single-line marker context.
+The placeholder sits between required line break counts of 2. After it is rendered, joining uses the maximum of a run of required line break counts, and it drops a run at the start or end of the list, so the fenced block is blank-line separated. An `<ai>` element whose dedented text is empty contributes nothing, including inside a single-line marker context.
 
-An `<ai>` element is not being rendered, because the user-agent stylesheet sets `display: none`. Step 5 therefore applies when the method is invoked on an `<ai>` element. The fallback steps emit that element's dedented text inside the ai fence when the dedented text is non-empty. The rendered collection steps do that too when the element's computed `visibility` is `visible` and every ancestor element is being rendered. In a single-line marker context both paths emit the text unfenced and whitespace-collapsed onto that line. An `<ai>` element under an ancestor that is not being rendered contributes nothing on the rendered path.
+An `<ai>` element is not being rendered, because the user-agent stylesheet sets `display: none`. Step 4 therefore takes the fallback when the method is invoked on an `<ai>` element. The fallback records that element's dedented text as an ai placeholder when the text is non-empty, and step 6 fences every placeholder in the view with one length. The rendered collection records a placeholder on the same condition when the element's computed `visibility` is `visible` and every ancestor element is being rendered. In a single-line marker context both paths record the text unfenced and whitespace-collapsed onto that line. An `<ai>` element under an ancestor that is not being rendered contributes nothing on the rendered path.
 
-`getAgentReadableView()` returns a `DOMString` in every case these steps cover, including the empty string when the document has no document element, when *root* is a `noai` element or has a `noai` ancestor, or when the subtree contributes no text. It does not throw. A root that is not being rendered takes the fallback in step 5, as `innerText` does, when step 3 has not returned. A disconnected element is not being rendered. Invoking the method on a disconnected element that is not a `noai` element and has no `noai` ancestor takes that fallback. The fallback omits each `<noai>` subtree, emits each non-empty `<ai>` element's dedented text inside the same ai fence (unfenced in a single-line marker context), and applies the baseline markers. Ordinary Web IDL `TypeError` applies when the method is invoked on the wrong `this` value. The steps do not throw to signal rendering, layout, or document activity.
+`getAgentReadableView()` returns a `DOMString` in every case these steps cover, including the empty string when the document has no document element, when *root* is a `noai` element or has a `noai` ancestor, or when the subtree contributes no text. It does not throw. A root that is not being rendered takes the fallback in step 4, as `innerText` does, when step 3 has not returned. A disconnected element is not being rendered. Invoking the method on a disconnected element that is not a `noai` element and has no `noai` ancestor takes that fallback. The fallback omits each `<noai>` subtree, records each non-empty `<ai>` element's dedented text as a placeholder (unfenced in a single-line marker context), and applies the baseline markers. Step 6 then fences the placeholders. Ordinary Web IDL `TypeError` applies when the method is invoked on the wrong `this` value. The steps do not throw to signal rendering, layout, or document activity.
 
 Invoking `getAgentReadableView()`, and invoking Read Summary, must not fire events, must not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes, and must not be exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary must not be offered only to assistive technology users in a way the page can detect. The temporary view Read Summary places in the accessibility tree does not add nodes to the DOM and is not observable by script. Read Summary shows the string these steps return. A user agent may present a fenced ai block in that string as a callout.
 
-The **rendered agent-readable text steps**, given an element *element* and an integer *fence length*, are:
+The **rendered agent-readable text steps**, given an element *element*, are:
 
-1. Let *items* be the result of running the agent-readable text collection steps given *element*, *element*, and *fence length*.
-2. Return the result of joining *items*.
+1. Return the result of running the agent-readable text collection steps given *element* and *element*.
 
-The **fallback agent-readable text steps**, given an element *element* and an integer *fence length*, are:
+The **fallback agent-readable text steps**, given an element *element*, are:
 
-1. Let *items* be the result of running the fallback agent-readable text collection steps given *element*, *element*, and *fence length*.
-2. Return the result of joining *items*.
+1. Return the result of running the fallback agent-readable text collection steps given *element* and *element*.
 
 ### Rendered collection
 
-The **agent-readable text collection steps**, given a node *node*, an element *root*, and an integer *fence length*, walk *node*'s [child nodes](https://dom.spec.whatwg.org/#concept-tree-child) in tree order. They do not walk a shadow tree, and they do not replace those children with flat-tree children. They are the rendered text collection steps, with the modifications in this section. Recursive calls pass the same *root* and the same *fence length*.
+The **agent-readable text collection steps**, given a node *node* and an element *root*, walk *node*'s [child nodes](https://dom.spec.whatwg.org/#concept-tree-child) in tree order. They do not walk a shadow tree, and they do not replace those children with flat-tree children. They are the rendered text collection steps, with the modifications in this section. Recursive calls pass the same *root*. A block-level `<ai>` element is an ai placeholder in the returned list. The method fences those placeholders after the walk.
 
 1. If *node* is a `noai` element, then return an empty list.
 2. If *node* is an `ai` element, then:
    1. If *node*'s computed value of `visibility` is not `visible`, then return an empty list.
    2. If *node* has an ancestor element that is not being rendered, then return an empty list.
-   3. Return the result of emitting *node* given *root* and *fence length*.
+   3. Return the result of recording *node* given *root*.
 3. Let *items* be a new empty list.
 4. For each child node *child* of *node*, in tree order:
-   1. Let *current* be the result of running these steps given *child*, *root*, and *fence length*.
+   1. Let *current* be the result of running these steps given *child* and *root*.
    2. Append each item in *current* to *items*.
 5. If *node* is an element, and *node*'s computed value of `visibility` is not `visible`, then return *items*.
 6. If *node* is not being rendered, then return *items*. For this step, `select`, `optgroup`, and `option` act as the rendered text collection steps require when their computed `display` is not `none`.
-7. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node*, the rendered path, *root*, and *fence length*.
+7. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node*, the rendered path, and *root*.
 8. If *node* is a `Text` node, then return the list of strings the rendered text collection steps produce for *node* from its CSS text boxes, including that algorithm's white-space processing and `text-transform` rules.
 9. If *node* is a `br` element, then append a string containing a single U+000A LF code point to *items*.
 10. If *node*'s computed value of `display` is `table-cell`, and *node*'s CSS box is not the last `table-cell` box of its enclosing `table-row` box, then append a string containing a single U+0009 TAB code point to *items*.
@@ -211,18 +212,18 @@ The **agent-readable text collection steps**, given a node *node*, an element *r
 13. If *node*'s used value of `display` is block-level or `table-caption`, then append 1 (a required line break count) at the beginning and end of *items*.
 14. Return *items*.
 
-Step 2 is the exception for `<ai>`'s own `display: none`. An ancestor that is not being rendered still contributes nothing for that `<ai>` element on this path, as `innerText` contributes nothing for a descendant of a node that is not being rendered. Invoking the method on that `<ai>` element takes the fallback, because the element itself is not being rendered, and the fallback emits the dedented text inside the ai fence when that text is non-empty. Every other node that `innerText` skips is skipped here for the same reason, including `display: none`, the `hidden` attribute, `script`, `style`, `template`, `noscript` when it is not being rendered, and any other node that is not being rendered. A light-DOM child of a shadow host that is not assigned to a slot is not being rendered, so step 6 returns without its text when the host is being rendered.
+Step 2 is the exception for `<ai>`'s own `display: none`. An ancestor that is not being rendered still contributes nothing for that `<ai>` element on this path, as `innerText` contributes nothing for a descendant of a node that is not being rendered. Invoking the method on that `<ai>` element takes the fallback, because the element itself is not being rendered, and the fallback records the dedented text as an ai placeholder when that text is non-empty. Every other node that `innerText` skips is skipped here for the same reason, including `display: none`, the `hidden` attribute, `script`, `style`, `template`, `noscript` when it is not being rendered, and any other node that is not being rendered. A light-DOM child of a shadow host that is not assigned to a slot is not being rendered, so step 6 returns without its text when the host is being rendered.
 
 ### Fallback collection
 
-The **fallback agent-readable text collection steps**, given a node *node*, an element *root*, and an integer *fence length*, are used when step 5 selects them. Step 5 selects them when the root is not being rendered, including a disconnected element, or when the user agent is a non-CSS user agent. They follow `innerText`'s fallback: descendant text is included whether or not it would be rendered, it is not CSS white-space processed, and shadow trees are not entered. `<noai>` still contributes nothing. `<ai>` still contributes its dedented text inside the same ai fence, unfenced in a single-line marker context, and nothing when the dedented text is empty. The baseline marker table still applies. `script`, `style`, `noscript`, and nodes that are not being rendered therefore contribute their text on this path, which is the fallback `innerText` already has. Recursive calls pass the same *root* and the same *fence length*.
+The **fallback agent-readable text collection steps**, given a node *node* and an element *root*, are used when step 4 selects the fallback. Step 4 selects the fallback when the root is not being rendered, including a disconnected element, or when the user agent is a non-CSS user agent. They follow `innerText`'s fallback: descendant text is included whether or not it would be rendered, it is not CSS white-space processed, and shadow trees are not entered. `<noai>` still contributes nothing. `<ai>` still contributes an ai placeholder holding its dedented text, or unfenced text in a single-line marker context, and nothing when the dedented text is empty. The baseline marker table still applies. `script`, `style`, `noscript`, template contents, and nodes that are not being rendered therefore contribute their text on this path, which is the fallback `innerText` already has. Recursive calls pass the same *root*. The method fences every placeholder after either walk, with one length taken from the emitted view.
 
 1. If *node* is a `noai` element, then return an empty list.
-2. If *node* is an `ai` element, then return the result of emitting *node* given *root* and *fence length*.
+2. If *node* is an `ai` element, then return the result of recording *node* given *root*.
 3. If *node* is a `template` element, then let *children* be the children of *node*'s template contents. Otherwise let *children* be the child nodes of *node*.
 4. Let *items* be a new empty list.
-5. For each node *child* in *children*, in tree order, append the items from running these steps given *child*, *root*, and *fence length* to *items*.
-6. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node*, the fallback path, *root*, and *fence length*.
+5. For each node *child* in *children*, in tree order, append the items from running these steps given *child* and *root* to *items*.
+6. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node*, the fallback path, and *root*.
 7. If *node* is a `Text` node, then return a list containing *node*'s data.
 8. If *node* is a `br` element, then return a list containing a string of one U+000A LF code point.
 9. Return *items*.
@@ -241,29 +242,29 @@ To **dedent** a string *input*:
 8. For each line in *lines*, if the line begins with *prefix*, remove that prefix; otherwise remove the longest prefix of *prefix* that the line begins with.
 9. Return the concatenation of the lines in *lines*, separated by U+000A LF, with no trailing LF added.
 
-Dedent removes the shared source indent and the blank lines that come from opening and closing the tag. It does not collapse spaces inside a line, and it does not remove blank lines that sit between non-blank lines. Dedent runs before fencing. The returned string is the text the ai fence wraps, and fencing does not process that string further. In a single-line marker context the emit steps whitespace-collapse the returned string and do not fence it. A grave-accent run in the text counts toward the ai fence length, so a CommonMark code fence the author writes inside `<ai>` is shorter than the ai fence.
+Dedent removes the shared source indent and the blank lines that come from opening and closing the tag. It does not collapse spaces inside a line, and it does not remove blank lines that sit between non-blank lines. Dedent runs before the text is recorded, and fencing does not process that string further. In a single-line marker context the record steps whitespace-collapse the returned string and do not fence it. A backtick run in the text counts toward the ai fence length, because that text is part of the emitted view the length is taken from, so a CommonMark code fence the author writes inside `<ai>` is shorter than the ai fence.
 
 ### Baseline marker table
 
 The table is the closed set of Markdown markers for elements other than `<ai>`. An element with no row contributes what `innerText` would contribute, through the collection steps above. Adding a marker means adding a row. The `table` row is a pipe table in the form the table steps below specify. User-agent conformance does not depend on CommonMark or on GitHub Flavored Markdown.
 
-The **baseline marker steps**, given an element *element*, a path (*rendered* or *fallback*), an element *root*, and an integer *fence length*, produce a list of text items. Where a step collects an element's **inline text**, it runs the path's collection steps on each child, given that child, *root*, and *fence length*, joins the result, replaces every run of ASCII whitespace with a single U+0020 SPACE, and removes leading and trailing ASCII whitespace. Where a step collects an element's **block text**, it runs the path's collection steps on each child, given that child, *root*, and *fence length*, and joins the result, and it does not collapse the joined string further. A single-line marker collapses whitespace in its inline text. An `<ai>` element in a single-line marker context is emitted unfenced, and those steps collapse it into the line. An `<ai>` element that is a sibling of the marked element is a fenced block between them.
+The **baseline marker steps**, given an element *element*, a path (*rendered* or *fallback*), and an element *root*, produce a list of text items. Where a step collects an element's **inline text**, it runs the path's collection steps on each child, given that child and *root*, joins the result, replaces every run of ASCII whitespace with a single U+0020 SPACE, and removes leading and trailing ASCII whitespace. An `<ai>` element in a single-line marker context is a string in that inline text, not an ai placeholder. Where a step collects an element's **block items**, it runs the path's collection steps on each child, given that child and *root*, and concatenates those lists. It does not join them. A single-line marker collapses whitespace in its inline text, so the `<ai>` text there is unfenced and part of the line. An `<ai>` element that is a sibling of the marked element stays an ai placeholder between them, and the method fences it with the rest of the view.
 
 | Element | Contribution |
 | --- | --- |
 | `h1`–`h6` | One block line: *n* U+0023 NUMBER SIGN characters, a U+0020 SPACE, and the element's inline text, where *n* is the heading rank. The space is omitted when the inline text is empty. |
 | `li` | A list item, as specified below. |
 | `a` with an `href` attribute | `[` + inline text + `](` + the `href` attribute value + `)`. |
-| `pre` | A fenced block around the element's block text. |
+| `pre` | A fenced block around the element's block items. The fence is part of the emitted view, so the ai fence is longer than it. |
 | `table` | A pipe table, as specified below. |
 | `img` | The value of the `alt` attribute. |
 | `input`, `textarea`, `select`, `button` | A stub of the control's type and label, as specified below. |
 
 A row applies to an element when the element is of that kind and the row's extra condition holds. The `a` row applies only when the element has an `href` attribute. The `input` row does not apply when the element's type is `hidden` (ASCII case-insensitive); a hidden input returns an empty list. An `img` with no `alt` attribute returns an empty list. An `img` whose `alt` is the empty string contributes the empty string.
 
-For `h1`–`h6`, `pre`, `table`, and `li`, return a list containing 1, the marker string, and 1. For `a`, `img`, and a form control, return a list containing the marker string, unless the path is *rendered* and the element's used `display` is block-level or `table-caption`, in which case return a list containing 1, the marker string, and 1.
+For `h1`–`h6`, return a list containing 1, the marker string, and 1. For `pre` and `li`, return the list those steps specify. For `table`, return a list containing 1, the marker string, and 1, unless the caption's block items contain an ai placeholder, in which case those items and a string of one U+000A LF precede the marker string in that list. For `a`, `img`, and a form control, return a list containing the marker string, unless the path is *rendered* and the element's used `display` is block-level or `table-caption`, in which case return a list containing 1, the marker string, and 1.
 
-**List items.** If the `li` element's parent is an `ol` element, the marker is the item's number, a U+002E FULL STOP, and a U+0020 SPACE. Otherwise the marker is U+002D HYPHEN-MINUS and a U+0020 SPACE. The item string is the marker followed by the element's block text. The number is computed in tree order among the `li` children of that `ol`:
+**List items.** If the `li` element's parent is an `ol` element, the marker is the item's number, a U+002E FULL STOP, and a U+0020 SPACE. Otherwise the marker is U+002D HYPHEN-MINUS and a U+0020 SPACE. Let *inner* be the element's block items. When *inner* contains no ai placeholder, the item string is the marker followed by the result of joining *inner*, and the result is a list containing 1, that string, and 1. When *inner* contains an ai placeholder, the result is a list containing 1, the marker, the items of *inner*, and 1. The number is computed in tree order among the `li` children of that `ol`:
 
 1. Let *start* be 1. If the `ol` has a `start` attribute that parses as an integer, *start* is that integer. Otherwise, if the `ol` has the `reversed` attribute, *start* is the number of `li` children.
 2. Let the running number be *start*.
@@ -271,11 +272,11 @@ For `h1`–`h6`, `pre`, `table`, and `li`, return a list containing 1, the marke
 
 **Links.** In the inline text of an `a`, replace each U+005C REVERSE SOLIDUS with two reverse solidi, and replace each U+005D RIGHT SQUARE BRACKET with a reverse solidus followed by a right square bracket. The `href` value is the attribute's value.
 
-**Fences.** The fence is a run of U+0060 GRAVE ACCENT. Its length is 3, or one more than the longest run of grave accents in the block text when that run is longer than two. The marker string is the fence, a LF, the block text, a LF, and the fence. When the block text is empty, the marker string is the fence, a LF, and the fence. This length is the `pre` element's own fence. It is computed from that element's block text. It is not the ai fence length. When the block text contains an ai fence, the longest grave-accent run in the block text is at least the ai fence length, and the `pre` fence is longer.
+**Fences.** Let *inner* be the element's block items. Let *measured* be the result of joining *inner* when *inner* contains no ai placeholder, and the result of stringifying *inner* otherwise. The fence is a run of U+0060 GRAVE ACCENT. Its length is 3, or one more than the longest run of grave accents in *measured* when that run is longer than two. When *inner* contains no ai placeholder and *measured* is non-empty, the marker string is the fence, a LF, *measured*, a LF, and the fence, and the result is a list containing 1, that string, and 1. When *measured* is empty, the marker string is the fence, a LF, and the fence, and the result is a list containing 1, that string, and 1. When *inner* contains an ai placeholder, the result is a list containing 1, the fence, a string of one U+000A LF, the items of *inner*, a string of one U+000A LF, the fence, and 1. This length is the `pre` element's own fence, computed from that element's block items. The fence is a string the walk emits. The ai fence is longer than any `pre` fence, because the ai fence length is one more than the longest backtick run in the emitted view and this fence is one of those runs.
 
 **Tables.** Let *rows* be the `tr` descendants of the `table`, in tree order, omitting a `tr` that the collection steps would skip. If *rows* is empty, return an empty list. If the table has a `thead`, the header rows are the `tr` children of that `thead`, and the body rows are the other rows. Otherwise the first row is the only header row, and the rest are body rows. A cell is a `th` or `td` child of the row, in tree order. Each cell contributes one column. The cell string is the cell's inline text, with each U+007C VERTICAL LINE replaced by a reverse solidus followed by a vertical line.
 
-A row string is U+007C, then for each cell a SPACE, the cell string, a SPACE, and U+007C. The column count is the largest number of cells in any row. Missing cells contribute the empty string. After the header row strings, emit one separator row whose cells are three U+002D HYPHEN-MINUS characters. The marker string is the header row strings, the separator, and the body row strings, separated by LF. If the table has a `caption` element, the caption's block text and a LF precede that string.
+A row string is U+007C, then for each cell a SPACE, the cell string, a SPACE, and U+007C. The column count is the largest number of cells in any row. Missing cells contribute the empty string. After the header row strings, emit one separator row whose cells are three U+002D HYPHEN-MINUS characters. The marker string is the header row strings, the separator, and the body row strings, separated by LF. If the table has a `caption` element and the caption's block items contain no ai placeholder, the caption's joined block items and a LF precede that string. If the caption's block items contain an ai placeholder, those items stay in the result, as the return rule for `table` specifies.
 
 **Form controls.** The stub is a phrase from the next table, followed by ` labeled ` and the label string when the label string is non-empty.
 
@@ -411,7 +412,7 @@ A form-centered example shows the validity and fitness split explicitly:
 </section>
 ```
 
-The form attributes define what the submitted payload must structurally satisfy. The `<ai>` block defines how the agent should shape the summary before submission and when it should stop to request clarification. The agent-readable view of this section, under the user-agent stylesheet with no author CSS, is below. The `<ai>` text is dedented and placed inside an ai fence. The fence length is 3: the longest grave-accent run in this section's descendant text, `href` values, `alt` values, and `<ai>` text is one, in the code span around `description`. The `<noai>` regions are absent, including the banner, the CAPTCHA, and the submit button. Navigation remains. The labels are inline and the controls are inline, so each label's text and that control's stub share a line, separated by collapsed source whitespace. The fenced block is blank-line separated from the navigation and from the form line. The rendered human interface is unchanged.
+The form attributes define what the submitted payload must structurally satisfy. The `<ai>` block defines how the agent should shape the summary before submission and when it should stop to request clarification. The agent-readable view of this section, under the user-agent stylesheet with no author CSS, is below. The `<ai>` text is dedented and placed inside an ai fence. The fence length is 3: the longest backtick run in the emitted view is one, in the code span around `description`. The `<noai>` regions are absent, including the banner, the CAPTCHA, and the submit button. Navigation remains. The labels are inline and the controls are inline, so each label's text and that control's stub share a line, separated by collapsed source whitespace. The fenced block is blank-line separated from the navigation and from the form line. The rendered human interface is unchanged.
 
 ````markdown
 ...customer portal navigation...

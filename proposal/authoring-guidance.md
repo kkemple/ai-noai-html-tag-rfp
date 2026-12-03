@@ -8,7 +8,7 @@ Good practice is to keep `<ai>` content a faithful representation of the surroun
 
 ## Indentation in `<ai>`
 
-Authors can indent the text inside `<ai>` to the level of the surrounding markup. The agent-readable view dedents that text before it fences it: it drops leading and trailing blank lines, and it removes the common leading whitespace from every line. Whitespace that is not shared by every non-blank line stays. Line breaks and spaces inside the text stay. The dedented text is then placed inside an ai fence, a backtick fence whose info string is `ai`. The fence length is one number for the whole view, longer than every grave-accent run in the page text, in `href` and `alt` values, and in `<ai>` text. A code fence the author writes inside `<ai>` is part of that text. Those backtick runs count toward the fence length, so the outer fence is longer, and authors can write CommonMark code fences inside `<ai>`.
+Authors can indent the text inside `<ai>` to the level of the surrounding markup. The agent-readable view dedents that text before it fences it: it drops leading and trailing blank lines, and it removes the common leading whitespace from every line. Whitespace that is not shared by every non-blank line stays. Line breaks and spaces inside the text stay. The dedented text is then placed inside an ai fence, a backtick fence whose info string is `ai`. The fence length is one number for the whole view: one more than the longest backtick run in the emitted view, and at least 3. A code fence the author writes inside `<ai>` is part of that text. Those backtick runs count toward the fence length, so the outer fence is longer, and authors can write CommonMark code fences inside `<ai>`.
 
 ```html
 <section>
