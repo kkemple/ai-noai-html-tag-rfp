@@ -36,7 +36,7 @@ The specification should state three boundaries clearly:
 
 ## 2.5 Does data exposed by your specification carry related but distinct information that may not be obvious to users?
 
-TODO (maintainer): answer pending
+Yes, in a limited way, and only as a different projection of the same document. The agent-readable view includes author text in `<ai>`. The user-agent stylesheet excludes that element from rendering, and the element is excluded from the accessibility tree. The view omits rendered `<noai>` regions. A person looking at the page may not see that difference unless they inspect the source or use a user-agent affordance such as Read Summary. The view does not carry device metadata, location, or other non-document data. `<ai>` content is ordinary same-origin document content. Its raw text is also available as `textContent`. Authors should not put personal or sensitive data in `<ai>` that is absent from the visible page.
 
 ## 2.6 Do the features in your specification introduce state that persists across browsing sessions?
 
@@ -102,19 +102,19 @@ The most important downgrade risk is interpretive rather than browser-enforced: 
 
 ## 2.18 What happens when a document that uses your feature is kept alive in BFCache (instead of getting destroyed) after navigation, and potentially gets reused on future navigations back to the document?
 
-TODO (maintainer): answer pending
+Nothing special happens. The feature holds no resources, fires no events, and computes the string on demand from the current DOM. While a document is in the back/forward cache, its script is paused, so `getAgentReadableView()` is not invoked. After the document is restored, `getAgentReadableView()`, `isAgentReadable`, and the `:agent-readable` and `:agent-excluded` pseudo-classes work as they did before, from the current tree. The elements and the computed view are not persistent state. The feature does not prevent a document from being placed in the back/forward cache.
 
 ## 2.19 What happens when a document that uses your feature gets disconnected?
 
-TODO (maintainer): answer pending
+When the iframe that contains a document is disconnected, that document is no longer fully active and will not become fully active again. The feature has no events, updates, or held resources to cancel. If script still holds an element or document from that tree and calls `getAgentReadableView()`, the method returns a string using the same algorithm, including the fallback for a root that is not being rendered, as `innerText` does. A disconnected element is not being rendered. The fallback omits `<noai>`, emits dedented `<ai>` text, and applies the baseline markers. `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes follow DOM ancestry and do not consider rendering or document activity.
 
 ## 2.20 Does your spec define when and how new kinds of errors should be raised?
 
-TODO (maintainer): answer pending
+No. The feature defines no new error types and no failure cases that throw. `getAgentReadableView()` returns a `DOMString` in every case the algorithm covers, including an empty string when the document has no document element, when the root is a `noai` element or has a `noai` ancestor, or when the subtree contributes no text. `isAgentReadable` is a boolean. Ordinary Web IDL `TypeError` applies if the method is invoked on the wrong `this` value. The algorithm does not throw to signal rendering, layout, or document-activity state, so it does not add an error-based probe.
 
 ## 2.21 Does your feature allow sites to learn about the user's use of assistive technology?
 
-TODO (maintainer): answer pending
+No. The feature does not expose device identifiers, assistive technology model names, or any other explicit signal that assistive technology is in use. `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes follow document ancestry around `<noai>`. They do not depend on how the user is interacting with the page. `getAgentReadableView()` is an on-demand string getter available to same-origin script. A page calling it learns only author-provided document content. Invoking the method or a user-agent Read Summary affordance does not fire events, does not change those properties or pseudo-classes, and is not exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary, if offered, is a user-agent affordance and is not gated on assistive technology in a way the page can detect. Any layout cost of computing the string is the same cost `innerText` already has.
 
 ## 2.22 What should this questionnaire have asked?
 
@@ -140,17 +140,21 @@ A local `<ai>` block can describe validity and fitness checks. It is page conten
 
 The proposal introduces no new user tracking surface. It adds no identifiers, no storage, no sensor access, no platform introspection, and no cross-origin data access. The privacy risk comes from authoring choices and downstream agent behavior rather than from browser exposure of new user data.
 
+The agent-readable view is a different projection of the same document. It includes author text in `<ai>`, which the user-agent stylesheet excludes from rendering and which is excluded from the accessibility tree, and it omits rendered `<noai>` regions. A person looking at the page may not see that difference unless they inspect the source or use a user-agent affordance such as Read Summary. The view does not carry device metadata, location, or other non-document data. `<ai>` content is ordinary same-origin document content. Its raw text is also available as `textContent`.
+
 Authors should avoid placing PII or sensitive personal data in `<ai>` unless the same information is visible in the document and the author has a documented basis for exposing it to agent consumers. Agent-readable views may be forwarded by agents to third-party model providers, logged by enterprise systems, or retained in conversation history. Those downstream transfers are outside the element's mechanics, but they are foreseeable consequences of authoring agent-facing content.
 
 `<noai>` can reduce privacy leakage into conforming agent-readable views by excluding account panels, personalized recommendations, session-specific state, support-ticket details, or regulatory content. It cannot guarantee confidentiality because the content remains rendered and remains present in the DOM according to normal page semantics.
 
 Dynamic `<ai>` content varied by user agent, IP address, geography, account status, or fingerprint increases privacy and cloaking risk. Static authoring is preferred. When dynamic agent-readable content is necessary, authors should document the variation and keep each variant consistent with the visible page.
 
+The feature does not let a site learn that assistive technology is in use. It exposes no device identifiers, assistive technology model names, or other explicit signal of assistive technology. `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes follow document ancestry around `<noai>` and do not depend on how the user is interacting with the page. Invoking `getAgentReadableView()` or Read Summary does not fire events, does not change those properties or pseudo-classes, and is not exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary, if offered, is a user-agent affordance and is not gated on assistive technology in a way the page can detect. Any layout cost of computing the string is the same cost `innerText` already has.
+
 ## Accessibility Considerations
 
 The default accessibility behavior is intentionally conservative. `<ai>` is excluded from the accessibility tree by native rendering exclusion and structural mapping. `<noai>` is transparent to assistive technology; its descendants preserve their ordinary accessibility semantics.
 
-If a user agent exposes `<ai>` content through a "Read Summary" affordance, that exposure should be explicit, user-invoked, bounded, and clearly labeled as author-provided agent-readable content. Assistive-technology users must not receive automatic prompt-like text, hidden instructions, or agent-targeted directives as if they were ordinary page content.
+If a user agent exposes `<ai>` content through a "Read Summary" affordance, that exposure should be explicit, user-invoked, bounded, and clearly labeled as author-provided agent-readable content. Assistive-technology users must not receive automatic prompt-like text, hidden instructions, or agent-targeted directives as if they were ordinary page content. Invoking `getAgentReadableView()` or Read Summary does not fire events, does not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes, and is not exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary is not gated on assistive technology in a way the page can detect. The temporary view placed in the accessibility tree does not add nodes to the DOM and is not observable by script.
 
 Authors who intend people to read an `<ai>` block should keep that block plain-language and faithful to the visible page. Read Summary uses the same string as `getAgentReadableView()`. It emits every `<ai>` element the walk reaches, dedented, where it was authored, including agent instructions in that subtree. An `aria-details` link can point at one block. That link is separate from Read Summary, and it should not carry prompt engineering in accessibility attributes.
 

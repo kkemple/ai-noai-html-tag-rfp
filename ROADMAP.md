@@ -27,6 +27,9 @@ This roadmap covers the 12-month trajectory from public proposal through standar
 - [ ] Open WHATWG HTML issue once WICG discussion stabilizes the shape.
 - [ ] Develop a reference polyfill demonstrating parser behavior, `getAgentReadableView` on `Element` and `Document`, and user-agent stylesheet defaults. The polyfill can follow the same rendered-text rules as `innerText`, and it also emits dedented `<ai>` text, omits `<noai>` subtrees, and applies the baseline Markdown markers.
 - [ ] Publish initial web-platform-tests covering parser behavior, serialization, nesting, the `innerText` relationship including the not-being-rendered fallback, `<ai>` dedent, baseline Markdown markers, form-control stubs, Shadow DOM behavior matching `innerText`, an empty string when the root is `<noai>` or inside `<noai>`, and `isAgentReadable`.
+- [ ] Publish web-platform-tests for a disconnected element and for any other root that is not being rendered: `getAgentReadableView()` uses the `innerText` fallback, omits `<noai>`, emits dedented `<ai>` text, and applies the baseline markers.
+- [ ] Publish web-platform-tests that `getAgentReadableView()` does not throw, including a document with no document element, a root that is `<noai>` or inside `<noai>`, and a subtree that contributes no text.
+- [ ] Publish web-platform-tests that invoking `getAgentReadableView()` fires no events and does not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes.
 - [ ] Produce CMS integration guides (WordPress, Next.js, Astro, Hugo) showing co-located `<ai>` and `<noai>` authoring.
 - [ ] Document editorial review for keeping `<ai>` content consistent with the visible page.
 - [ ] Document integration patterns with MCP tool outputs and AGENTS.md directives.
