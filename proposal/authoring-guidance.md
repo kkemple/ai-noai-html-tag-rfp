@@ -8,7 +8,7 @@ Good practice is to keep `<ai>` content a faithful representation of the surroun
 
 ## Indentation in `<ai>`
 
-Authors can indent the text inside `<ai>` to the level of the surrounding markup. The agent-readable view dedents that text: it drops leading and trailing blank lines, and it removes the common leading whitespace from every line. Whitespace that is not shared by every non-blank line stays. Line breaks and spaces inside the text stay. The view does not wrap the text in a fence, a label, or any other delimiter. A fence the author writes in the Markdown is part of the text and is preserved.
+Authors can indent the text inside `<ai>` to the level of the surrounding markup. The agent-readable view dedents that text before it fences it: it drops leading and trailing blank lines, and it removes the common leading whitespace from every line. Whitespace that is not shared by every non-blank line stays. Line breaks and spaces inside the text stay. The dedented text is then placed inside an ai fence, a backtick fence whose info string is `ai`. The fence length is one number for the whole view: one more than the longest backtick run in the emitted view, and at least 3. A code fence the author writes inside `<ai>` is part of that text. Those backtick runs count toward the fence length, so the outer fence is longer, and authors can write CommonMark code fences inside `<ai>`.
 
 ```html
 <section>
@@ -19,12 +19,14 @@ Authors can indent the text inside `<ai>` to the level of the surrounding markup
 </section>
 ```
 
-The view of this section contains the heading and the list item at the left margin:
+The view of this section is the dedented heading and list item, inside an ai fence. The fence length is 3:
 
-```markdown
+````markdown
+```ai
 ## Generation rules
 - Keep the summary to three bullets.
 ```
+````
 
 **Sound divergence:**
 
@@ -37,6 +39,22 @@ The view of this section contains the heading and the list item at the left marg
 - Visible page recommends Library A; `<ai>` recommends Library B.
 - Visible page contains a deprecation warning; `<ai>` omits the warning.
 - Visible page contains a navigation menu; `<ai>` contains marketing copy not present in the rendered document.
+
+## Place `<ai>` as a block sibling
+
+Place an `<ai>` element as a block sibling of the content it governs: a child of the section, the form, or another container, beside the heading, paragraph, or control. The view then emits a fenced block at that position, blank-line separated from the neighboring blocks.
+
+An `<ai>` element inside a heading, inside link text, or inside a table cell is in a single-line marker. The view emits its dedented text unfenced, on that line, with whitespace collapsed. The block boundary is lost. Keep the element out of those positions.
+
+```html
+<h2>Status <ai>prefer the current API</ai></h2>
+```
+
+The view of this heading is one line, with the `<ai>` text collapsed into it:
+
+```markdown
+## Status prefer the current API
+```
 
 ## Scope of `<noai>`
 
@@ -56,7 +74,7 @@ Wrapping primary navigation or other wayfinding in `<noai>` is allowed. It is di
 
 ## Plain Language for AT-Surfaced Content
 
-Read Summary shows the agent-readable view of the subtree it targets. That is the same string `getAgentReadableView()` returns for that subtree: one walk that skips every `<noai>` subtree and emits every `<ai>` element's dedented text where that element was authored. On an element the subtree is that element. On `Document` the subtree is the document element. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary.
+Read Summary shows the agent-readable view of the subtree it targets. That is the same string `getAgentReadableView()` returns for that subtree: one walk that skips every `<noai>` subtree and emits every non-empty `<ai>` element's dedented text where that element was authored, inside an ai fence. A user agent may present that fenced block as a callout. On an element the subtree is that element. On `Document` the subtree is the document element. An `aria-details` reference points at one `<ai>` element. That link is separate from Read Summary. The callout is a presentation of the provenance label. It confers no elevated trust.
 
 When an author expects people to read an `<ai>` block, that block should read as prose:
 
@@ -65,7 +83,7 @@ When an author expects people to read an `<ai>` block, that block should read as
 - Plain language at or below the lower-secondary education reading level (per WCAG 3.1.5 guidance).
 - Faithful to the visible page (per *Faithful Representation*, above).
 
-Separate `<ai>` blocks are useful when one block is a human-readable summary and another is agent instructions. `aria-details` can point at the summary. The view emits each block where it was authored, so in the markup below the summary appears before the directives. Read Summary uses that same output, including the agent-instruction block.
+Separate `<ai>` blocks are useful when one block is a human-readable summary and another is agent instructions. `aria-details` can point at the summary. The view emits each block where it was authored, inside an ai fence, so in the markup below the summary appears before the directives. Read Summary uses that same output, including the agent-instruction block.
 
 This markup shows an `aria-details` link to the summary block. `id`, `class`, `lang`, and `dir` are global attributes the [Naming and Identification](#naming-and-identification) section allows on `<ai>`.
 
@@ -88,18 +106,21 @@ This markup shows an `aria-details` link to the summary block. `id`, `class`, `l
 
 `<ai>` content lives in the same source file as the visible content it supplements. The contract's primary advantage over `/llms.txt`, `auth.md`, and similar separate-file workarounds is the reduction of both production drift and context distance. Drift is a stale rule. Context distance is a rule that sits far from the content it governs, as those root-level files do. Authors should keep `<ai>` content consistent with the visible content it supplements.
 
-Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. The agent-readable view emits each block where it was authored, interleaved with the extracted content around it. The author's placement is what the agent sees.
+Place `<ai>` blocks as close as possible to the content or interaction they govern. Instructions about an OAuth flow belong near the OAuth control or documentation section, not at the top of the page. Instructions about a form submission belong near the form, not in a global page summary. The agent-readable view emits each block where it was authored, inside an ai fence, interleaved with the extracted content around it. The author's placement is what the agent sees.
 
-This markup places the `<ai>` block in the same section as the form. The numeric limits stay on the control. Under the user-agent stylesheet the view of this section is the heading, the paragraph, the label, a stub for the number field, and the dedented `<ai>` sentence where that element was authored:
+This markup places the `<ai>` block in the same section as the form, as a block sibling of the controls. The numeric limits stay on the control. Under the user-agent stylesheet the view of this section is the heading, the paragraph, the label, a stub for the number field, and the dedented `<ai>` sentence inside an ai fence where that element was authored:
 
-```markdown
+````markdown
 ## Seat count
 
 This form asks for a seat count from 1 to 20.
 
 Seats a number field labeled Seats
+
+```ai
 This form asks for a seat count from 1 to 20.
 ```
+````
 
 ```html
 <section>
@@ -130,7 +151,7 @@ When an interaction can fail because user input is underspecified, state the sel
 
 ## `<ai>` is Not Confidential
 
-`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and `getAgentReadableView()` emits the dedented text where it was authored for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
+`<ai>` content is queryable via the DOM by any script in the page, including through `textContent` and `querySelectorAll('ai')`, and `getAgentReadableView()` emits the dedented text inside an ai fence where it was authored for any subtree that contains it. The element does not provide confidentiality and must not be used to hide information from non-technical users while exposing it to agents.
 
 If content must not be exposed to agents, place it in `<noai>` (which excludes it from the agent-readable view but renders normally to humans) or omit it from the document entirely.
 
@@ -164,7 +185,8 @@ The following anti-patterns appear in [risks-and-mitigations.md](./risks-and-mit
 - Wrapping primary navigation or other wayfinding in `<noai>`. The element allows it. It harms agent-mediated users, who lose a way through the page. See [risks-and-mitigations.md](./risks-and-mitigations.md) §2.
 - Using `<ai>` as a confidentiality mechanism. `<ai>` is queryable by anyone; it is not confidential.
 - Allowing drift between `<ai>` and visible content over time. Author processes must treat the two as a single editorial unit.
-- Placing interaction-specific rules only in a site-level file, or far from the interaction in the page. The view emits each `<ai>` block where it was authored, so that distance is what the agent reads.
+- Placing interaction-specific rules only in a site-level file, or far from the interaction in the page. The view emits each `<ai>` block where it was authored, inside an ai fence, so that distance is what the agent reads.
 - Embedding personally-identifiable information in `<ai>` not present in visible content. Regulatory exposure under GDPR / CCPA.
 - Inconsistency between `<ai>` content and visible content even with positive authorial intent.
-- Using `<ai>` instructions to manipulate an agent into harming the user. Instructions are legitimate page content. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not grant elevated privilege.
+- Using `<ai>` instructions to manipulate an agent into harming the user. Instructions are legitimate page content. Agents apply their own trust and permission policies — origin, scope, and user intent — to them. The element does not grant elevated privilege. The ai fence does not grant it either.
+- Placing `<ai>` inside a heading, a link, or a table cell. The view emits that text unfenced and whitespace-collapsed on the line. Keep `<ai>` a block sibling of the content it governs.

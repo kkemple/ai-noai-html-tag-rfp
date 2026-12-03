@@ -12,7 +12,7 @@ A proposal for two paired HTML elements that give authors a complete contract wi
 
 Every documentation site, publisher, and enterprise application is now routing around the same missing primitive: the web has no native way for an author to declare which content is meant for an agent to read and which is not. The workarounds — `/llms.txt`, twin Markdown endpoints, AI-specific subdomains, CSS hiding, `data-*` attribute conventions — all fail by drift, by context distance, by accessibility corruption, or by absence of element-level consent.
 
-`<ai>` and `<noai>` move the agent-readable contract into the canonical HTML source, next to the content or interaction it governs. The agent-readable view emits each `<ai>` block at that same point, interleaved with the extracted content, so a rule stays next to the content it governs in the text an agent reads. That adjacency is what `/llms.txt` and `auth.md` lose to drift and distance. One document, one source of truth, two consumers served.
+`<ai>` and `<noai>` move the agent-readable contract into the canonical HTML source, next to the content or interaction it governs. The agent-readable view emits each `<ai>` block at that same point, inside an ai fence, interleaved with the extracted content, so a rule stays next to the content it governs in the text an agent reads. The fence is a provenance label. It marks author-to-agent text and confers no elevated trust. That adjacency is what `/llms.txt` and `auth.md` lose to drift and distance. One document, one source of truth, two consumers served.
 
 ## Documents
 
@@ -23,7 +23,7 @@ Every documentation site, publisher, and enterprise application is now routing a
 
 ### Design Rationale
 
-- [considered-alternatives.md](./proposal/considered-alternatives.md) — Element-vs-attribute, `<meta>` directives, `data-*`, `<script type="...">`, parallel endpoints, and root-level protocols. Why none of the alternatives close the gap.
+- [considered-alternatives.md](./proposal/considered-alternatives.md) — Element-vs-attribute, `<meta>` directives, `data-*`, `<script type="...">`, parallel endpoints, root-level protocols, and other ways to mark `<ai>` text in the view. Why none of the alternatives close the gap.
 - [use-cases.md](./proposal/use-cases.md) — Concrete scenarios across docs sites, publishers, galleries, enterprise apps, authentication boundaries, constrained forms, and accessibility integrations.
 - [faq.md](./proposal/faq.md) — Anticipated objections and answers.
 

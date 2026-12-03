@@ -13,7 +13,7 @@ If you identify a security issue in the proposal's design — a vector for promp
 
 ## Known Risk Areas
 
-The proposal documents nine identified risk vectors in [risks-and-mitigations.md](./proposal/risks-and-mitigations.md):
+The proposal documents ten identified risk vectors in [risks-and-mitigations.md](./proposal/risks-and-mitigations.md):
 
 1. **Cloaking** — `<ai>` content diverging from visible content. (High)
 2. **Withholding AT-essential content** — `<noai>` used to hide load-bearing content from agent-mediated users. (High)
@@ -24,12 +24,13 @@ The proposal documents nine identified risk vectors in [risks-and-mitigations.md
 7. **PII in `<ai>` blocks** — regulatory exposure from agent-forwarded personal data. (Medium)
 8. **Authoring anti-patterns** — misuse patterns documented in [authoring-guidance.md](./proposal/authoring-guidance.md).
 9. **Assistive-technology detection** — inferring assistive-technology use, or inferring that the agent-readable view was requested, from `getAgentReadableView()`, `isAgentReadable`, the pseudo-classes, or events. (Low)
+10. **Forged ai fences** — a tilde fence, or an unclosed shorter backtick fence, confusing a consumer about which span is author-to-agent text. The backtick fence itself is a provenance label and confers no elevated trust. (Medium)
 
 Each vector records the harm and the mitigations that apply, including authoring guidance, user-agent or assistive-technology behavior, and specification text where the specification defines the behavior. Security reports that identify new vectors or demonstrate that documented mitigations are insufficient are especially valuable.
 
 ## Trust Model
 
-`<ai>` content can carry author instructions. Those instructions have the same trust level as other content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent. The element does not raise the text to system, developer, or elevated-privilege instructions, and it does not bypass those policies. This trust boundary is the proposal's primary security property and is documented in [security-privacy-questionnaire.md](./proposal/security-privacy-questionnaire.md).
+`<ai>` content can carry author instructions. Those instructions have the same trust level as other content from the document's origin. Agents apply their own trust and permission policies — origin, scope, and user intent. The element does not raise the text to system, developer, or elevated-privilege instructions, and it does not bypass those policies. The ai fence is a provenance label for that text. It confers no elevated trust. This trust boundary is the proposal's primary security property and is documented in [security-privacy-questionnaire.md](./proposal/security-privacy-questionnaire.md).
 
 ## Response
 
