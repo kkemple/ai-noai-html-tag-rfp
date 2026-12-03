@@ -37,6 +37,7 @@ Every documentation site, publisher, and enterprise application is now routing a
 ### Project
 
 - [ROADMAP.md](./ROADMAP.md) — 12-month roadmap: standards foundation, specification and prototyping, implementation and evidence, adoption and iteration.
+- [filings/README.md](./filings/README.md) — Draft text for the WICG proposal and the W3C TAG design review, and the URLs to file them at.
 - [GOVERNANCE.md](./GOVERNANCE.md) — Open governance model, roles, decision-making, and neutrality commitments.
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — How to contribute.
 - [SECURITY.md](./SECURITY.md) — Security policy and reporting.
