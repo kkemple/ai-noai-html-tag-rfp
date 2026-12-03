@@ -92,3 +92,13 @@ The authoring guidance document ([authoring-guidance.md](./authoring-guidance.md
 - Placing interaction-specific rules only in a site-level file such as `/llms.txt` or `auth.md`, or far from the interaction in the page. The agent-readable view emits each `<ai>` block where it was authored, so that distance is what the agent reads.
 - Embedding personally-identifiable information in `<ai>` not present in visible content (regulatory exposure under GDPR / CCPA; see Risk 7).
 - Inconsistency between `<ai>` content and visible content even with positive authorial intent.
+
+## 9. Detecting Assistive Technology or Read Summary Use
+
+**Severity:** Low.
+
+**Pattern.** A page calls `getAgentReadableView()`, reads `isAgentReadable`, matches `:agent-readable` or `:agent-excluded`, or listens for events, in order to learn whether assistive technology is in use or whether a user or agent requested the agent-readable view.
+
+**Mitigations.**
+
+- *Normative.* The feature exposes no device identifiers, assistive technology model names, or other explicit signal that assistive technology is in use. `isAgentReadable` and the `:agent-readable` and `:agent-excluded` pseudo-classes follow document ancestry around `<noai>` and do not depend on how the user is interacting with the page. Invoking `getAgentReadableView()` or Read Summary fires no events, does not change those properties or pseudo-classes, and is not exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary, if offered, is a user-agent affordance and is not gated on assistive technology in a way the page can detect. The temporary view placed in the accessibility tree for Read Summary does not add nodes to the DOM and is not observable by script. Any layout cost of computing the string is the same cost `innerText` already has. Cloaking between `<ai>` text and the visible page remains an authoring divergence in document content. It is not a channel for learning which audience requested the view.

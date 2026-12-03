@@ -13,7 +13,7 @@ If you identify a security issue in the proposal's design — a vector for promp
 
 ## Known Risk Areas
 
-The proposal documents eight identified risk vectors in [risks-and-mitigations.md](./proposal/risks-and-mitigations.md):
+The proposal documents nine identified risk vectors in [risks-and-mitigations.md](./proposal/risks-and-mitigations.md):
 
 1. **Cloaking** — `<ai>` content diverging from visible content. (High)
 2. **Withholding AT-essential content** — `<noai>` used to hide load-bearing content from agent-mediated users. (High)
@@ -23,6 +23,7 @@ The proposal documents eight identified risk vectors in [risks-and-mitigations.m
 6. **Differential content by fingerprint** — serving different `<ai>` content based on User-Agent or IP. (Low–Medium)
 7. **PII in `<ai>` blocks** — regulatory exposure from agent-forwarded personal data. (Medium)
 8. **Authoring anti-patterns** — misuse patterns documented in [authoring-guidance.md](./proposal/authoring-guidance.md).
+9. **Assistive-technology detection** — inferring assistive-technology use, or inferring that the agent-readable view was requested, from `getAgentReadableView()`, `isAgentReadable`, the pseudo-classes, or events. (Low)
 
 Each vector records the harm and the mitigations that apply, including authoring guidance, user-agent or assistive-technology behavior, and specification text where the specification defines the behavior. Security reports that identify new vectors or demonstrate that documented mitigations are insufficient are especially valuable.
 
