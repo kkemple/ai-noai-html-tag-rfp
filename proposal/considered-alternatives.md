@@ -118,6 +118,36 @@ There is no normative weight. A custom element registered by an author is indist
 
 The polyfill regression is the worst part. A userland approach guarantees ecosystem fragmentation: every framework ships its own variant, every CMS adds its own integration, every documentation tool reinvents the wheel. The result is the current pre-standardization state, formalized as a permanent condition rather than a transitional one.
 
+## Unfenced `<ai>` text
+
+Emitting the dedented text with no fence, no label, and no other delimiter was considered. It fails because the author's text is then indistinguishable from extracted page text. A heading, a list, or a code fence inside `<ai>` parses as part of the surrounding Markdown. A consumer cannot find the boundary of the author-to-agent block, and the block does not survive as one literal span. Co-location without a delimiter drops the block as a unit.
+
+The algorithm emits a backtick fence with the info string `ai`. The fence length is one integer for the view, greater than every grave-accent run in the descendant text content, in `href` and `alt` values, and in `<ai>` text. The author's text, after dedent, sits between those fences. Page text taken from those strings cannot contain that fence, so the algorithm does not escape it.
+
+## A blockquote or `[!AI]` callout
+
+Marking the block as a blockquote, or as a GitHub alert such as `> [!AI]`, was considered. It fails on four grounds.
+
+A blockquote rewrites the author's text. Every line gains a `>` prefix, and the author's own blockquotes and greater-than signs collide with that prefix. The ai fence wraps the dedented text and leaves the text intact.
+
+`[!AI]` is a GitHub Flavored Markdown alert. It is not [CommonMark](https://spec.commonmark.org/0.31.2/). User-agent conformance does not depend on GitHub Flavored Markdown. Page text can contain the same alert syntax, so the label is forgeable. The ai fence is longer than every grave-accent run the view measures, which a `>` prefix cannot match.
+
+A callout reads as importance. The marker in this design is a provenance label. It marks author-to-agent text and confers no elevated trust. Agents apply their own trust and permission policies to the text inside it.
+
+## An HTML comment marker
+
+Wrapping the text in an HTML comment, such as `<!-- ai -->` before it and `<!-- /ai -->` after it, was considered. It fails because the view is a Markdown string, and an HTML comment is a different syntax embedded in that string. CommonMark treats some HTML as blocks with their own termination rules, and those rules can swallow the following lines. Many consumers strip comments before they interpret the string, which drops the marker.
+
+Page text can contain `<!--` and `-->`. The marker is forgeable. A comment has no length that can be chosen to exceed every occurrence in the page. The backtick fence has that length. The algorithm does not escape page text, because the fence is already longer than every measured grave-accent run.
+
+## A structured side channel
+
+Returning the blocks beside the string — a list of ranges, a parallel DOM, or a typed record with a separate field for `<ai>` text — was considered. It fails because `getAgentReadableView()` returns one string, and Read Summary shows that string. A second return value is a different result for a different caller. The string and the side channel can diverge, and a consumer that only has the string loses the placement.
+
+The point of the walk is that the instruction sits in the passage, where the author wrote it. A side channel pulls the instruction out of that passage. The fence keeps it in the passage and marks the span.
+
 ## Distillation
 
 The structural argument that runs through every alternative is the same. The contract `<ai>` and `<noai>` declare is between *the author* and *a different consumer than the human reader*, expressed at *element granularity*, with *different parse semantics*, and carrying *normative weight that legal, regulatory, and platform-policy frameworks can reference*. No combination of attributes, meta directives, parallel endpoints, headers, vocabularies, robots tags, or userland custom elements satisfies all five conditions, and no two alternatives in combination satisfy them either. The element form is not a preference; it is the only shape the platform has that fits.
+
+The same standard applies to the mark in the string. Unfenced text loses the literal span. A blockquote or `[!AI]` callout rewrites the text or depends on GitHub Flavored Markdown. An HTML comment is forgeable and lives in a different syntax. A structured side channel splits the single string Read Summary shows. The ai fence keeps the dedented text in the passage, at a backtick length the measured strings cannot contain, with the info string `ai`. That label confers no elevated trust.

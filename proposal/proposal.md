@@ -6,7 +6,7 @@ Since mid-2025, documentation sites have routinely shipped a second, agent-reada
 
 `<ai>` and `<noai>` are a pair, in the same shape as `<script>` and `<noscript>`. The narrative for the pair and the three-tier contract is in the explainer: [Proposed Solution](./explainer.md#proposed-solution).
 
-- `<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are raw text, authored as CommonMark, excluded from the render tree, and emitted in the agent-readable view where the element was authored. The user agent does not parse that Markdown.
+- `<ai>` is metadata content, flow content, and phrasing content, as `<script>` is. Its contents are raw text, authored as CommonMark, excluded from the render tree, and emitted in the agent-readable view where the element was authored, inside an ai fence. The user agent does not parse that Markdown.
 - `<noai>` is flow content. Its contents render normally and are excluded from the agent-readable view, together with their descendants. The creator chooses that scope.
 - Outside both, content is neutral. The agent-readable view includes it by the algorithm below, the same way [`innerText`](https://html.spec.whatwg.org/multipage/dom.html#the-innertext-idl-attribute) includes it, with the baseline Markdown markers.
 
@@ -32,7 +32,7 @@ The `<noai>` partner reinforces the element shape: an attribute could mark a sin
 
 ## The Programmatic Surface
 
-JavaScript, browser features, extensions, assistive technologies, and server-side processors obtain the agent-readable view through one algorithm. On an element the scope is that element's subtree, as with `querySelectorAll` and `innerHTML`. On `Document` the scope is the document element. The string is one document-order walk: each `<ai>` block is emitted where the author wrote it, interleaved with the rest of the view, and each `<noai>` subtree is omitted. Co-location in that string is the point of the pair. The narrative is in the explainer: [The Programmatic Surface](./explainer.md#the-programmatic-surface).
+JavaScript, browser features, extensions, assistive technologies, and server-side processors obtain the agent-readable view through one algorithm. On an element the scope is that element's subtree, as with `querySelectorAll` and `innerHTML`. On `Document` the scope is the document element. The string is one document-order walk: each `<ai>` block is emitted where the author wrote it, inside an ai fence, interleaved with the rest of the view, and each `<noai>` subtree is omitted. Co-location in that string is the point of the pair. The narrative is in the explainer: [The Programmatic Surface](./explainer.md#the-programmatic-surface).
 
 The output is defined by the algorithm below, the same way `innerText` is defined by HTML's [get the text steps](https://html.spec.whatwg.org/multipage/dom.html#get-the-text-steps) and [rendered text collection steps](https://html.spec.whatwg.org/multipage/dom.html#rendered-text-collection-steps). It depends on rendering in the same situations `innerText` does. A non-CSS user agent, and a root that is not [being rendered](https://html.spec.whatwg.org/multipage/rendering.html#being-rendered), including a disconnected element, follow `innerText`'s fallback. `getAgentReadableView()` does not throw.
 
@@ -68,7 +68,7 @@ Content model:
 
 - Text.
 
-Authors write the text as [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/). That citation is informative. Writing CommonMark is authoring guidance. The text is not parsed as HTML. The algorithm emits that text where the element was authored. A user agent does not parse it as CommonMark or as GitHub Flavored Markdown, and user-agent conformance does not depend on either. It does not wrap the text in a fence, a label, or any other delimiter.
+Authors write the text as [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/). That citation is informative. Writing CommonMark is authoring guidance. The text is not parsed as HTML. The algorithm emits that text where the element was authored, inside the ai fence: a backtick [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) whose info string is `ai`. A user agent does not parse that text, or the fence, as CommonMark or as GitHub Flavored Markdown, and user-agent conformance does not depend on either.
 
 Tag omission in text/html:
 
@@ -132,42 +132,77 @@ The `getAgentReadableView()` method steps are:
    1. If *root*'s document element is null, then return the empty string.
    2. Set *root* to *root*'s document element.
 3. If *root* is a `noai` element, or *root* has a `noai` ancestor element, then return the empty string.
-4. If *root* is not [being rendered](https://html.spec.whatwg.org/multipage/rendering.html#being-rendered), or the user agent is a non-CSS user agent, then return the result of running the fallback agent-readable text steps given *root*.
-5. Return the result of running the rendered agent-readable text steps given *root*.
+4. Let *fence length* be the ai fence length of *root*.
+5. If *root* is not [being rendered](https://html.spec.whatwg.org/multipage/rendering.html#being-rendered), or the user agent is a non-CSS user agent, then return the result of running the fallback agent-readable text steps given *root* and *fence length*.
+6. Return the result of running the rendered agent-readable text steps given *root* and *fence length*.
 
-An `<ai>` element is not being rendered, because the user-agent stylesheet sets `display: none`. Step 4 therefore applies when the method is invoked on an `<ai>` element. The fallback steps emit that element's dedented text. When an `<ai>` element is visited while collecting a rendered ancestor, the collection steps emit its dedented text when the element's computed `visibility` is `visible` and every ancestor element is being rendered. An `<ai>` element under an ancestor that is not being rendered contributes nothing on the rendered path.
+To compute the **ai fence length** of an element *root*:
 
-`getAgentReadableView()` returns a `DOMString` in every case these steps cover, including the empty string when the document has no document element, when *root* is a `noai` element or has a `noai` ancestor, or when the subtree contributes no text. It does not throw. A root that is not being rendered takes the fallback in step 4, as `innerText` does, when step 3 has not returned. A disconnected element is not being rendered. Invoking the method on a disconnected element that is not a `noai` element and has no `noai` ancestor takes that fallback. The fallback omits each `<noai>` subtree, emits dedented `<ai>` text, and applies the baseline markers. Ordinary Web IDL `TypeError` applies when the method is invoked on the wrong `this` value. The steps do not throw to signal rendering, layout, or document activity.
+1. Let *maximum* be 0.
+2. Let *strings* be a list containing the [descendant text content](https://dom.spec.whatwg.org/#concept-descendant-text-content) of *root*.
+3. For each element *element* that is an [inclusive descendant](https://dom.spec.whatwg.org/#concept-tree-inclusive-descendant) of *root*:
+   1. If *element* has an `href` attribute, then append *element*'s `href` attribute value to *strings*.
+   2. If *element* has an `alt` attribute, then append *element*'s `alt` attribute value to *strings*.
+   3. If *element* is an `ai` element, then append the descendant text content of *element* to *strings*.
+4. For each string *string* in *strings*, for each run of one or more consecutive U+0060 GRAVE ACCENT code points in *string*, if the number of code points in the run is greater than *maximum*, then set *maximum* to that number.
+5. Return the greater of 3 and *maximum* + 1.
 
-Invoking `getAgentReadableView()`, and invoking Read Summary, must not fire events, must not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes, and must not be exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary must not be offered only to assistive technology users in a way the page can detect. The temporary view Read Summary places in the accessibility tree does not add nodes to the DOM and is not observable by script.
+That return value is one integer for the whole view. The method computes it before the walk. Both the rendered steps and the fallback steps use it. The **ai fence** is a string of that many U+0060 GRAVE ACCENT code points. It is longer than every grave-accent run in the strings above, so those strings do not contain an ai fence. The algorithm does not escape page text.
 
-The **rendered agent-readable text steps**, given an element *element*, are:
+The descendant text content of an `ai` element that is *root* or a descendant of *root* is already part of the descendant text content of *root*. Step 3.3 names it so a grave-accent run inside `<ai>`, including a CommonMark code fence an author writes there, counts toward the length. Dedent does not remove grave accents. It runs later, on the text the fence wraps.
 
-1. Let *items* be the result of running the agent-readable text collection steps given *element*.
+An element *node* is in a **single-line marker context** for an element *root* if *node* has an ancestor element *ancestor* such that *ancestor* is an inclusive descendant of *root* and *ancestor* is one of the following: an `h1`, `h2`, `h3`, `h4`, `h5`, or `h6` element; an `a` element that has an `href` attribute; or a `th` or `td` element.
+
+To **fence** a string *text* with an integer *fence length*:
+
+1. Let *fence* be a string of *fence length* U+0060 GRAVE ACCENT code points.
+2. Return the concatenation of *fence*, the string "`ai`", U+000A LF, *text*, U+000A LF, and *fence*.
+
+The info string is exactly `ai`. There is no U+0020 SPACE between *fence* and `ai`.
+
+To **emit an `ai` element** *node*, given an element *root* and an integer *fence length*:
+
+1. Let *text* be the result of dedenting the descendant text content of *node*.
+2. If *text* is the empty string, then return an empty list.
+3. If *node* is in a single-line marker context for *root*, then:
+   1. Replace every run of ASCII whitespace in *text* with a single U+0020 SPACE, and remove leading and trailing ASCII whitespace.
+   2. Return a list containing *text*.
+4. Return a list containing 2 (a required line break count), the result of fencing *text* with *fence length*, and 2.
+
+The fenced return is blank-line separated from neighboring blocks. Joining uses the maximum of a run of required line break counts, and it drops a run at the start or end of the list. An `<ai>` element whose dedented text is empty contributes nothing, including inside a single-line marker context.
+
+An `<ai>` element is not being rendered, because the user-agent stylesheet sets `display: none`. Step 5 therefore applies when the method is invoked on an `<ai>` element. The fallback steps emit that element's dedented text inside the ai fence when the dedented text is non-empty. The rendered collection steps do that too when the element's computed `visibility` is `visible` and every ancestor element is being rendered. In a single-line marker context both paths emit the text unfenced and whitespace-collapsed onto that line. An `<ai>` element under an ancestor that is not being rendered contributes nothing on the rendered path.
+
+`getAgentReadableView()` returns a `DOMString` in every case these steps cover, including the empty string when the document has no document element, when *root* is a `noai` element or has a `noai` ancestor, or when the subtree contributes no text. It does not throw. A root that is not being rendered takes the fallback in step 5, as `innerText` does, when step 3 has not returned. A disconnected element is not being rendered. Invoking the method on a disconnected element that is not a `noai` element and has no `noai` ancestor takes that fallback. The fallback omits each `<noai>` subtree, emits each non-empty `<ai>` element's dedented text inside the same ai fence (unfenced in a single-line marker context), and applies the baseline markers. Ordinary Web IDL `TypeError` applies when the method is invoked on the wrong `this` value. The steps do not throw to signal rendering, layout, or document activity.
+
+Invoking `getAgentReadableView()`, and invoking Read Summary, must not fire events, must not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes, and must not be exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary must not be offered only to assistive technology users in a way the page can detect. The temporary view Read Summary places in the accessibility tree does not add nodes to the DOM and is not observable by script. Read Summary shows the string these steps return. A user agent may present a fenced ai block in that string as a callout.
+
+The **rendered agent-readable text steps**, given an element *element* and an integer *fence length*, are:
+
+1. Let *items* be the result of running the agent-readable text collection steps given *element*, *element*, and *fence length*.
 2. Return the result of joining *items*.
 
-The **fallback agent-readable text steps**, given an element *element*, are:
+The **fallback agent-readable text steps**, given an element *element* and an integer *fence length*, are:
 
-1. Let *items* be the result of running the fallback agent-readable text collection steps given *element*.
+1. Let *items* be the result of running the fallback agent-readable text collection steps given *element*, *element*, and *fence length*.
 2. Return the result of joining *items*.
 
 ### Rendered collection
 
-The **agent-readable text collection steps**, given a node *node*, walk *node*'s [child nodes](https://dom.spec.whatwg.org/#concept-tree-child) in tree order. They do not walk a shadow tree, and they do not replace those children with flat-tree children. They are the rendered text collection steps, with the modifications in this section.
+The **agent-readable text collection steps**, given a node *node*, an element *root*, and an integer *fence length*, walk *node*'s [child nodes](https://dom.spec.whatwg.org/#concept-tree-child) in tree order. They do not walk a shadow tree, and they do not replace those children with flat-tree children. They are the rendered text collection steps, with the modifications in this section. Recursive calls pass the same *root* and the same *fence length*.
 
 1. If *node* is a `noai` element, then return an empty list.
 2. If *node* is an `ai` element, then:
    1. If *node*'s computed value of `visibility` is not `visible`, then return an empty list.
    2. If *node* has an ancestor element that is not being rendered, then return an empty list.
-   3. Let *text* be the result of dedenting the descendant text content of *node*.
-   4. Return a list containing 1 (a required line break count), *text*, and 1.
+   3. Return the result of emitting *node* given *root* and *fence length*.
 3. Let *items* be a new empty list.
 4. For each child node *child* of *node*, in tree order:
-   1. Let *current* be the result of running these steps given *child*.
+   1. Let *current* be the result of running these steps given *child*, *root*, and *fence length*.
    2. Append each item in *current* to *items*.
 5. If *node* is an element, and *node*'s computed value of `visibility` is not `visible`, then return *items*.
 6. If *node* is not being rendered, then return *items*. For this step, `select`, `optgroup`, and `option` act as the rendered text collection steps require when their computed `display` is not `none`.
-7. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node* and the rendered path.
+7. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node*, the rendered path, *root*, and *fence length*.
 8. If *node* is a `Text` node, then return the list of strings the rendered text collection steps produce for *node* from its CSS text boxes, including that algorithm's white-space processing and `text-transform` rules.
 9. If *node* is a `br` element, then append a string containing a single U+000A LF code point to *items*.
 10. If *node*'s computed value of `display` is `table-cell`, and *node*'s CSS box is not the last `table-cell` box of its enclosing `table-row` box, then append a string containing a single U+0009 TAB code point to *items*.
@@ -176,20 +211,18 @@ The **agent-readable text collection steps**, given a node *node*, walk *node*'s
 13. If *node*'s used value of `display` is block-level or `table-caption`, then append 1 (a required line break count) at the beginning and end of *items*.
 14. Return *items*.
 
-Step 2 is the exception for `<ai>`'s own `display: none`. An ancestor that is not being rendered still contributes nothing for that `<ai>` element on this path, as `innerText` contributes nothing for a descendant of a node that is not being rendered. Invoking the method on that `<ai>` element takes the fallback, because the element itself is not being rendered, and the fallback emits the dedented text. Every other node that `innerText` skips is skipped here for the same reason, including `display: none`, the `hidden` attribute, `script`, `style`, `template`, `noscript` when it is not being rendered, and any other node that is not being rendered. A light-DOM child of a shadow host that is not assigned to a slot is not being rendered, so step 6 returns without its text when the host is being rendered.
+Step 2 is the exception for `<ai>`'s own `display: none`. An ancestor that is not being rendered still contributes nothing for that `<ai>` element on this path, as `innerText` contributes nothing for a descendant of a node that is not being rendered. Invoking the method on that `<ai>` element takes the fallback, because the element itself is not being rendered, and the fallback emits the dedented text inside the ai fence when that text is non-empty. Every other node that `innerText` skips is skipped here for the same reason, including `display: none`, the `hidden` attribute, `script`, `style`, `template`, `noscript` when it is not being rendered, and any other node that is not being rendered. A light-DOM child of a shadow host that is not assigned to a slot is not being rendered, so step 6 returns without its text when the host is being rendered.
 
 ### Fallback collection
 
-The **fallback agent-readable text collection steps**, given a node *node*, are used when step 4 selects them. Step 4 selects them when the root is not being rendered, including a disconnected element, or when the user agent is a non-CSS user agent. They follow `innerText`'s fallback: descendant text is included whether or not it would be rendered, it is not CSS white-space processed, and shadow trees are not entered. `<noai>` still contributes nothing. `<ai>` still contributes dedented text. The baseline marker table still applies. `script`, `style`, `noscript`, and nodes that are not being rendered therefore contribute their text on this path, which is the fallback `innerText` already has.
+The **fallback agent-readable text collection steps**, given a node *node*, an element *root*, and an integer *fence length*, are used when step 5 selects them. Step 5 selects them when the root is not being rendered, including a disconnected element, or when the user agent is a non-CSS user agent. They follow `innerText`'s fallback: descendant text is included whether or not it would be rendered, it is not CSS white-space processed, and shadow trees are not entered. `<noai>` still contributes nothing. `<ai>` still contributes its dedented text inside the same ai fence, unfenced in a single-line marker context, and nothing when the dedented text is empty. The baseline marker table still applies. `script`, `style`, `noscript`, and nodes that are not being rendered therefore contribute their text on this path, which is the fallback `innerText` already has. Recursive calls pass the same *root* and the same *fence length*.
 
 1. If *node* is a `noai` element, then return an empty list.
-2. If *node* is an `ai` element, then:
-   1. Let *text* be the result of dedenting the descendant text content of *node*.
-   2. Return a list containing 1, *text*, and 1.
+2. If *node* is an `ai` element, then return the result of emitting *node* given *root* and *fence length*.
 3. If *node* is a `template` element, then let *children* be the children of *node*'s template contents. Otherwise let *children* be the child nodes of *node*.
 4. Let *items* be a new empty list.
-5. For each node *child* in *children*, in tree order, append the items from running these steps given *child* to *items*.
-6. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node* and the fallback path.
+5. For each node *child* in *children*, in tree order, append the items from running these steps given *child*, *root*, and *fence length* to *items*.
+6. If *node* is an element with a row in the baseline marker table, and the row applies to *node*, then return the result of the baseline marker steps given *node*, the fallback path, *root*, and *fence length*.
 7. If *node* is a `Text` node, then return a list containing *node*'s data.
 8. If *node* is a `br` element, then return a list containing a string of one U+000A LF code point.
 9. Return *items*.
@@ -208,13 +241,13 @@ To **dedent** a string *input*:
 8. For each line in *lines*, if the line begins with *prefix*, remove that prefix; otherwise remove the longest prefix of *prefix* that the line begins with.
 9. Return the concatenation of the lines in *lines*, separated by U+000A LF, with no trailing LF added.
 
-Dedent removes the shared source indent and the blank lines that come from opening and closing the tag. It does not collapse spaces inside a line, and it does not remove blank lines that sit between non-blank lines. The returned string is emitted as that string. No further whitespace processing applies to it.
+Dedent removes the shared source indent and the blank lines that come from opening and closing the tag. It does not collapse spaces inside a line, and it does not remove blank lines that sit between non-blank lines. Dedent runs before fencing. The returned string is the text the ai fence wraps, and fencing does not process that string further. In a single-line marker context the emit steps whitespace-collapse the returned string and do not fence it. A grave-accent run in the text counts toward the ai fence length, so a CommonMark code fence the author writes inside `<ai>` is shorter than the ai fence.
 
 ### Baseline marker table
 
 The table is the closed set of Markdown markers for elements other than `<ai>`. An element with no row contributes what `innerText` would contribute, through the collection steps above. Adding a marker means adding a row. The `table` row is a pipe table in the form the table steps below specify. User-agent conformance does not depend on CommonMark or on GitHub Flavored Markdown.
 
-The **baseline marker steps**, given an element *element* and a path (*rendered* or *fallback*), produce a list of text items. Where a step collects an element's **inline text**, it runs the path's collection steps on each child, joins the result, replaces every run of ASCII whitespace with a single U+0020 SPACE, and removes leading and trailing ASCII whitespace. Where a step collects an element's **block text**, it runs the path's collection steps on each child and joins the result, and it does not collapse the joined string further. A single-line marker collapses whitespace in its inline text, so line breaks from a descendant `<ai>` element inside that marker become spaces. An `<ai>` element that is a sibling of the marked element stays a block between them.
+The **baseline marker steps**, given an element *element*, a path (*rendered* or *fallback*), an element *root*, and an integer *fence length*, produce a list of text items. Where a step collects an element's **inline text**, it runs the path's collection steps on each child, given that child, *root*, and *fence length*, joins the result, replaces every run of ASCII whitespace with a single U+0020 SPACE, and removes leading and trailing ASCII whitespace. Where a step collects an element's **block text**, it runs the path's collection steps on each child, given that child, *root*, and *fence length*, and joins the result, and it does not collapse the joined string further. A single-line marker collapses whitespace in its inline text. An `<ai>` element in a single-line marker context is emitted unfenced, and those steps collapse it into the line. An `<ai>` element that is a sibling of the marked element is a fenced block between them.
 
 | Element | Contribution |
 | --- | --- |
@@ -238,7 +271,7 @@ For `h1`–`h6`, `pre`, `table`, and `li`, return a list containing 1, the marke
 
 **Links.** In the inline text of an `a`, replace each U+005C REVERSE SOLIDUS with two reverse solidi, and replace each U+005D RIGHT SQUARE BRACKET with a reverse solidus followed by a right square bracket. The `href` value is the attribute's value.
 
-**Fences.** The fence is a run of U+0060 GRAVE ACCENT. Its length is 3, or one more than the longest run of grave accents in the block text when that run is longer than two. The marker string is the fence, a LF, the block text, a LF, and the fence. When the block text is empty, the marker string is the fence, a LF, and the fence.
+**Fences.** The fence is a run of U+0060 GRAVE ACCENT. Its length is 3, or one more than the longest run of grave accents in the block text when that run is longer than two. The marker string is the fence, a LF, the block text, a LF, and the fence. When the block text is empty, the marker string is the fence, a LF, and the fence. This length is the `pre` element's own fence. It is computed from that element's block text. It is not the ai fence length. When the block text contains an ai fence, the longest grave-accent run in the block text is at least the ai fence length, and the `pre` fence is longer.
 
 **Tables.** Let *rows* be the `tr` descendants of the `table`, in tree order, omitting a `tr` that the collection steps would skip. If *rows* is empty, return an empty list. If the table has a `thead`, the header rows are the `tr` children of that `thead`, and the body rows are the other rows. Otherwise the first row is the only header row, and the rest are body rows. A cell is a `th` or `td` child of the row, in tree order. Each cell contributes one column. The cell string is the cell's inline text, with each U+007C VERTICAL LINE replaced by a reverse solidus followed by a vertical line.
 
@@ -321,7 +354,7 @@ This section names the conformance classes for this specification. User agents a
 
 **Other producers of the view.** An extension, a server-side tool, a polyfill, or any other producer that claims to produce the agent-readable view must produce the string the algorithm produces for that document. A producer that does not apply CSS is a non-CSS user agent and uses the fallback steps. A producer that renders the document uses the rendered steps. The two strings can differ, as `innerText` can differ, and each matches the algorithm for that kind of producer. This class does not require the IDL, the parser, or the user-agent stylesheet.
 
-**Consumers.** Agents, assistive technologies, and other readers of the string have no conformance requirements. The algorithm governs the string. It does not govern how a consumer interprets `<ai>` text, which trust policy it applies, or whether it honors `<noai>` outside this string.
+**Consumers.** Agents, assistive technologies, and other readers of the string have no conformance requirements. The algorithm governs the string. It does not govern how a consumer interprets `<ai>` text, which trust policy it applies, or whether it honors `<noai>` outside this string. The ai fence is a provenance label. It marks author-to-agent text and confers no elevated trust. The marker is the backtick fence with the info string `ai`.
 
 ### Parsing, stylesheet, and serialization
 
@@ -378,18 +411,22 @@ A form-centered example shows the validity and fitness split explicitly:
 </section>
 ```
 
-The form attributes define what the submitted payload must structurally satisfy. The `<ai>` block defines how the agent should shape the summary before submission and when it should stop to request clarification. The agent-readable view of this section, under the user-agent stylesheet with no author CSS, is below. The `<ai>` text is dedented. The `<noai>` regions are absent, including the banner, the CAPTCHA, and the submit button. Navigation remains. The labels are inline and the controls are inline, so each label's text and that control's stub share a line, separated by collapsed source whitespace. The rendered human interface is unchanged.
+The form attributes define what the submitted payload must structurally satisfy. The `<ai>` block defines how the agent should shape the summary before submission and when it should stop to request clarification. The agent-readable view of this section, under the user-agent stylesheet with no author CSS, is below. The `<ai>` text is dedented and placed inside an ai fence. The fence length is 3: the longest grave-accent run in this section's descendant text, `href` values, `alt` values, and `<ai>` text is one, in the code span around `description`. The `<noai>` regions are absent, including the banner, the CAPTCHA, and the submit button. Navigation remains. The labels are inline and the controls are inline, so each label's text and that control's stub share a line, separated by collapsed source whitespace. The fenced block is blank-line separated from the navigation and from the form line. The rendered human interface is unchanged.
 
-```markdown
+````markdown
 ...customer portal navigation...
+
+```ai
 ## Agent Instructions: Support Ticket Generation
 When filing a ticket on behalf of the user, satisfy these experiential constraints:
 - Density: Summarize the core issue in exactly three bullet points.
 - Tone: Objective and technical. Remove user emotion from the summary.
 - Context: Append the user's current OS and browser version to the `description` payload.
 - Self-correction: If the user request is too vague to form three bullets, ask the user for clarification before interacting with this form.
-Issue Title a text field labeled Issue Title Detailed Description a multiline text field labeled Detailed Description
 ```
+
+Issue Title a text field labeled Issue Title Detailed Description a multiline text field labeled Detailed Description
+````
 
 ## Authorial Consent and the Protection Question
 
@@ -407,7 +444,7 @@ An author may associate an `<ai>` block with a visible element via `aria-details
 
 ### User-Agent "Read Summary" Affordance
 
-The primary surfacing path is a user-agent affordance — a browser-level "Read Summary" entry point. It calls `getAgentReadableView` on the subtree it targets and shows that same string. Scoping is the same as for any other caller: like `querySelectorAll` and `innerHTML`, an element names its subtree and `Document` names the document element. The view emits every `<ai>` element the walk reaches where it was authored, interleaved with the rest of the view. The temporary view is placed in the accessibility tree at the time of invocation. It does not add nodes to the DOM and is not observable by script. Any conformant assistive technology consuming the platform accessibility API exposes the summary without requiring vendor-specific implementation. Invoking the method or Read Summary must not fire events, must not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes, and must not be exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary must not be offered only to assistive technology users in a way the page can detect. The pattern parallels existing browser Reader Mode features (Safari Reader, Firefox Reader View, Edge Immersive Reader, Chrome Reading Mode). Read Summary shows the algorithm's output. Reader Mode is a heuristic. The user agent is responsible for entering and leaving the summary view, announcing boundaries, and providing a return path to the full document.
+The primary surfacing path is a user-agent affordance — a browser-level "Read Summary" entry point. It calls `getAgentReadableView` on the subtree it targets and shows that same string. Scoping is the same as for any other caller: like `querySelectorAll` and `innerHTML`, an element names its subtree and `Document` names the document element. The view emits every `<ai>` element the walk reaches where it was authored, inside an ai fence, interleaved with the rest of the view. The temporary view is placed in the accessibility tree at the time of invocation. It does not add nodes to the DOM and is not observable by script. Any conformant assistive technology consuming the platform accessibility API exposes the summary without requiring vendor-specific implementation. Invoking the method or Read Summary must not fire events, must not change `isAgentReadable` or the `:agent-readable` and `:agent-excluded` pseudo-classes, and must not be exposed to script as a signal that an agent, a user, or assistive technology requested the view. Read Summary must not be offered only to assistive technology users in a way the page can detect. The pattern parallels existing browser Reader Mode features (Safari Reader, Firefox Reader View, Edge Immersive Reader, Chrome Reading Mode). Read Summary shows the algorithm's output. A user agent may present a fenced ai block in that string as a callout. Reader Mode is a heuristic. The user agent is responsible for entering and leaving the summary view, announcing boundaries, and providing a return path to the full document.
 
 ### WCAG 2.2 Conformance
 
@@ -433,4 +470,4 @@ Implementation requires coordinated updates to: HTML Living Standard (element de
 
 ## What the Pair Enables
 
-A complete agent-readable view of any document, constructible by the consuming agent without scraping, without denoising, without a parallel endpoint, and without overriding the author's stated intent. The author writes one document. The browser renders it for humans. The agent constructs its view from the same source by one in-place walk: each `<ai>` block is emitted where it was authored, and each `<noai>` subtree is skipped.
+A complete agent-readable view of any document, constructible by the consuming agent without scraping, without denoising, without a parallel endpoint, and without overriding the author's stated intent. The author writes one document. The browser renders it for humans. The agent constructs its view from the same source by one in-place walk: each `<ai>` block is emitted where it was authored, inside an ai fence, and each `<noai>` subtree is skipped.
